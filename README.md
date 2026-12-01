@@ -1,6 +1,6 @@
 # Xiao Cidian (小词典)
 
-A Lao–Chinese learning aid for the Nam Ou hydropower station. Search in Lao, Chinese, or pinyin, listen to recordings in both languages, and study flashcards by work or everyday-life category. Missed words go to a review list.
+A Lao–Chinese learning aid for hydropower stations. Search in Lao, Chinese, or pinyin, listen to recordings in both languages, and study flashcards by work or everyday-life category. Missed words go to a review list.
 
 [Open the online dictionary](https://namou1234567.github.io/Dic/)
 
