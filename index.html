@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>小词典 · 南欧江水电站学习好帮手</title>
+    <!-- Home-screen name and icons -->
+    <meta name="apple-mobile-web-app-title" content="小词典">
+    <meta name="application-name" content="小词典">
+    <meta name="theme-color" content="#123b51">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script src="vendor/pinyin-pro-3.29.5.js"></script>
+
+
+
+    <style>
+        /* ---------- Fonts and colors ---------- */
+        @font-face {
+            font-family: "Phetsarath OT";
+            src: url("fonts/PhetsarathOT-Regular.woff2") format("woff2");
+            font-weight: 400;
+            font-display: swap;
+            unicode-range: U+0E80-0EFF;
+        }
+        @font-face {
+            font-family: "Phetsarath OT";
+            src: url("fonts/PhetsarathOT-Bold.woff2") format("woff2");
+            font-weight: 700;
+            font-display: swap;
+            unicode-range: U+0E80-0EFF;
+        }
+        :root {
+            --primary: #125b68;
+            --success: #176858;
+            --danger: #a3383b;
+            --bg-color: #edf4f5;
+            --card-bg: #ffffff;
+            --text-main: #142f3b;
+            --text-sub: #47606a;
+            --line: #cadde1;
+            --tint: #e5f3f2;
+        }
+
+        /* ---------- Page ---------- */
+        /* Disable double-tap zoom so quick repeated taps (for example on 记住了) do not zoom the page.
+           Pinch zoom keeps working, and taps respond without the double-tap delay. */
+        html { touch-action: manipulation; }
+        body {
+            margin: 0; padding-bottom: 96px; padding-bottom: calc(96px + env(safe-area-inset-bottom));
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-color); color: var(--text-main); -webkit-tap-highlight-color: transparent;
+        }
+        .dict-lao, .word-lao-main, .word-lao-sub, [lang="lo"], #searchInput {
+            font-family: "Phetsarath OT", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        [hidden] { display: none !important; }
+        button { font-family: inherit; }
+        button:focus-visible, input:focus-visible { outline: 3px solid #268491; outline-offset: 2px; }
+        .container { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ---------- Bottom navigation ---------- */
+        .tab-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+            display: flex; justify-content: center;
+            padding: 6px 8px; padding-bottom: calc(6px + env(safe-area-inset-bottom));
+            background: #fff; border-top: 1px solid var(--line);
+        }
+        .tab-item {
+            flex: 1; max-width: 220px; min-height: 52px; margin: 0 4px; padding: 6px 8px;
+            border: none; border-radius: 12px; background: none;
+            color: var(--text-sub); font-size: 13px; text-align: center; cursor: pointer; transition: color 0.2s;
+        }
+        .tab-item.active { background: var(--tint); color: var(--primary); font-weight: 700; }
+        .tab-item i { display: block; font-size: 19px; margin-bottom: 2px; font-style: normal; }
+
+        /* ---------- Update banner and speech messages ---------- */
+        .update-banner {
+            position: fixed; top: calc(36px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+            z-index: 1200; max-width: calc(100% - 32px); min-height: 44px; padding: 10px 18px;
+            border: 0; border-radius: 999px; background: #f4b740; color: #2b1d00;
+            font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 22px rgba(18,59,81,.3); cursor: pointer;
+        }
+        .speech-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+        .speech-notice { position: fixed; left: 16px; right: 16px; bottom: 90px; z-index: 1100; max-width: 560px; margin: auto; padding: 12px 16px; border-radius: 12px; background: #333; color: #fff; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 20px #0002; }
+
+        /* ---------- Pronunciation buttons ---------- */
+        .speak-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            min-width: 76px; min-height: 44px; padding: 8px 12px;
+            border: 1px solid #bcdbd8; border-radius: 12px; background: #e6f4f2; color: #115763;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .speak-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+        .speak-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .lao-speak-btn { background: #eef4fa; color: #244c71; border-color: #c7d9e8; }
+        /* Keep the pressed color briefly (is-pressed) so the tap is noticeable on phones. */
+        .speak-btn:active, .speak-btn.is-pressed { background: #176858; border-color: #176858; color: #fff; }
+        .lao-speak-btn:active, .lao-speak-btn.is-pressed { background: #244c71; border-color: #244c71; color: #fff; }
+        .speak-icon { width: 1.15em; height: 1.15em; flex: none; }
+
+        /* ---------- Dictionary ---------- */
+        .dict-header {
+            margin-bottom: 16px; padding: 26px 24px 28px; border-radius: 22px; color: #fff;
+            background: #123b51;
+            background: radial-gradient(ellipse at right top, #237a81, transparent 72%), linear-gradient(145deg, #102e47, #164e60);
+            box-shadow: 0 8px 20px rgba(19,59,78,.14);
+        }
+        .dict-header h1 { font-size: 2.5rem; line-height: 1.14; letter-spacing: .04em; margin: 0 0 8px; }
+        .dict-version { margin-inline-start: .45rem; font-size: .75rem; font-weight: 600; letter-spacing: .03em; color: #d5edf0; white-space: nowrap; }
+        .dict-header p { font-size: .9375rem; color: #d5edf0; letter-spacing: .06em; margin: 0; }
+        /* Search stays at the top while scrolling the dictionary. The negative offset lets the title
+           row (12px padding + 24px line) slide above the screen so only the input box stays visible. */
+        .dict-search {
+            position: sticky; top: -36px; z-index: 20;
+            margin-bottom: 14px; padding: 12px;
+            border: 1px solid #9bc7c4; border-radius: 16px; background: var(--tint);
+            box-shadow: 0 6px 14px rgba(18,55,70,.08);
+        }
+        .dict-search label { display: block; margin-bottom: 7px; color: #124e55; font-size: 17px; font-weight: 700; line-height: 24px; }
+        .search-field { position: relative; }
+        .search-box {
+            box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 14px 46px 14px 14px;
+            border: 2px solid #3c8185; border-radius: 12px; outline: none; background: #fff;
+            color: var(--text-main); font-size: 16px;
+        }
+        .search-box:focus { border-color: var(--primary); }
+        .search-clear {
+            position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+            width: 36px; height: 36px; border: 0; border-radius: 50%;
+            background: #e3eef0; color: #3c5b63; font-size: 22px; line-height: 1; cursor: pointer;
+        }
+        .search-clear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+        .dict-result-count { margin: 0 4px 10px; font-size: 13px; color: var(--text-sub); }
+        .dict-empty { text-align: center; padding: 30px; color: var(--text-sub); }
+        /* Entry: Lao headword with its category, the meanings and pinyin, then the two speak buttons. */
+        .dict-item {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+            margin-bottom: 12px; padding: 13px 14px;
+            border: 1px solid var(--line); border-radius: 16px; background: var(--card-bg);
+            box-shadow: 0 2px 5px rgba(18,55,70,.04);
+        }
+        .dict-item > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .dict-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin-bottom: 4px; }
+        .dict-lao { font-size: 1.45rem; line-height: 1.4; font-weight: 700; color: var(--primary); }
+        .dict-category { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+        .dict-category.cat-work { background: #e8f0fb; color: #2b5f9e; }
+        .dict-category.cat-life { background: #e7f5ec; color: #2c7a4b; }
+        .dict-meanings { display: grid; gap: 2px; }
+        .dict-meaning { line-height: 1.5; }
+        .dict-zh { font-size: 18px; color: var(--text-main); }
+        .dict-py { font-size: 15px; color: var(--text-sub); }
+        .matched-meaning { background: #ffedab; color: #25343b; border-radius: 3px; }
+        .dict-actions { display: flex; flex-direction: column; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 8px; max-width: 50%; }
+        .dict-actions .speak-btn { width: 84px; min-width: 0; min-height: 40px; padding: 5px 8px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+        .dict-more { display: grid; justify-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--text-sub); }
+        .dict-more button {
+            min-height: 44px; padding: 8px 20px; border-radius: 12px;
+            border: 1px solid #9bc7c4; background: #fff;
+            color: var(--primary); font-size: 15px; font-weight: 700; cursor: pointer;
+        }
+
+        /* ---------- Flashcards: header, progress and categories ---------- */
+        .study-top-panel {
+            margin-bottom: 10px; padding: 10px 14px;
+            border: 1px solid var(--line); border-radius: 24px; background: #fff;
+            box-shadow: 0 4px 12px rgba(18,55,70,.06);
+        }
+        .study-header { text-align: center; margin-bottom: 6px; }
+        .study-label {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 3px 10px;
+            border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 16px; font-weight: 700;
+        }
+        .study-header small { display: block; margin-top: 4px; color: var(--text-sub); font-size: 12px; }
+        .progress-track { background: #e5e5ea; height: 6px; border-radius: 999px; overflow: hidden; }
+        #progressBar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #125b68, #268679); transition: width 0.4s ease; }
+        .study-progress-label { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; font-size: 12px; color: var(--text-sub); }
+        #progressText { color: var(--primary); }
+        /* Shuffled practice uses amber so it is not mistaken for ordered progress. */
+        .study-top-panel.is-random #progressBar { background: linear-gradient(90deg, #b8720f, #e0a23a); }
+        .study-top-panel.is-random #progressText, .study-top-panel.is-random #progressLabel,
+        .study-top-panel.is-random .restart-btn { color: #a1620a; }
+        .progress-right { display: flex; align-items: center; gap: 8px; }
+        /* Negative margins give a larger tap area without making the panel taller. */
+        .restart-btn {
+            margin: -12px -6px -12px 0; padding: 12px 6px; border: none; background: none;
+            color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .cat-scroll { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
+        .cat-scroll::-webkit-scrollbar { display: none; }
+        .cat-btn {
+            flex-shrink: 0; min-height: 44px; padding: 5px 9px;
+            border: 1px solid var(--line); border-radius: 20px; background: var(--card-bg);
+            color: var(--text-sub); font-size: 13px; white-space: nowrap; cursor: pointer; transition: 0.2s ease;
+        }
+        .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 500; }
+        .cat-btn.cat-wrong { color: var(--danger); border-color: #ffcccb; }
+        .cat-btn.cat-wrong.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+        /* A white disc keeps the red flag visible on the red selected button. */
+        .cat-btn.cat-wrong.active .cat-flag {
+            display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center;
+            border-radius: 50%; background: #fff; font-size: 11px; vertical-align: middle;
+        }
+
+        /* ---------- Flashcards: restart dialog ---------- */
+        .restart-dialog {
+            box-sizing: border-box; width: min(340px, calc(100vw - 40px)); padding: 0;
+            border: none; border-radius: 22px; background: #fff; color: var(--text-main);
+            text-align: center; box-shadow: 0 16px 40px rgba(18,55,70,.25);
+        }
+        /* Padding sits on the form so a tap on the backdrop is the only tap on the dialog itself. */
+        .restart-dialog form { padding: 22px 18px 18px; }
+        .restart-dialog::backdrop { background: rgba(20,47,59,.45); }
+        /* The title takes focus when the dialog opens, so neither answer looks preselected. */
+        .restart-dialog h2 { margin: 0 0 12px; font-size: 18px; outline: none; }
+        .restart-dialog h2 [lang="lo"] { display: block; margin-top: 2px; font-size: 16px; color: var(--text-sub); }
+        .restart-dialog p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; }
+        .restart-dialog p[lang="lo"] { color: var(--text-sub); line-height: 1.75; }
+        .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+        .dialog-actions .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px; border: none; font-weight: 700; cursor: pointer; }
+        .dialog-actions .btn [lang="lo"] { font-size: 12px; font-weight: 400; }
+
+        /* ---------- Flashcards: the card ---------- */
+        .flashcard-wrapper {
+            perspective: 1000px; max-width: 430px; margin: 0 auto 8px;
+            height: 260px; height: clamp(176px, calc(100vh - 340px), 290px);
+            height: clamp(176px, calc(100svh - 340px - env(safe-area-inset-bottom)), 290px);
+        }
+        .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; cursor: pointer; }
+        /* A symmetric curve reaches 90° at exactly half the duration (0.3s), when the faces swap
+           below. An asymmetric curve turned the card earlier, briefly showing a mirrored face on
+           browsers that do not fully honor backface-visibility (notably iOS Safari). */
+        .flashcard.animated-flip { transition: transform 0.6s cubic-bezier(0.45, 0, 0.55, 1); }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute; box-sizing: border-box; width: 100%; height: 100%; padding: 32px 16px 30px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border: 1px solid var(--line); border-radius: 26px; background: #fff;
+            box-shadow: 0 8px 24px rgba(25, 62, 62, .09);
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+        }
+        /* Hide the inactive face to prevent mirrored controls during flips. */
+        .flashcard.animated-flip .card-face { transition: visibility 0s 0.3s; }
+        .flashcard:not(.flipped) .card-back, .flashcard.flipped .card-front { visibility: hidden; pointer-events: none; }
+        .card-front { padding-top: 16px; padding-bottom: 50px; background: linear-gradient(155deg, #ffffff, #f0f8f6); }
+        .card-back { transform: rotateY(180deg); background: #f6fcfb; }
+        .word-lao-main, .word-lao-sub, .word-zh { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+        .word-lao-main { margin-bottom: 6px; color: var(--primary); font-size: clamp(1.8rem, 8vw, 2.625rem); font-weight: 800; line-height: 1.3; }
+        .long-prompt .word-lao-main { font-size: clamp(1.25rem, 5vw, 1.6rem); }
+        .word-lao-sub { margin-bottom: 6px; color: var(--primary); font-size: 1.125rem; font-weight: 700; opacity: 0.88; }
+        .word-zh { color: var(--text-main); font-size: clamp(1.35rem, 5.8vw, 1.65rem); font-weight: 700; line-height: 1.3; }
+        rt { font-size: 14px; color: var(--text-sub); }
+        .cat-badge { position: absolute; top: 7px; left: 9px; padding: 3px 8px; border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 12px; font-weight: 600; }
+        .hint-text { position: absolute; bottom: 8px; left: 12px; right: 12px; text-align: center; font-size: 13px; color: var(--text-sub); }
+        .card-front .hint-text {
+            left: 50%; right: auto; transform: translateX(-50%);
+            width: max-content; max-width: calc(100% - 24px); padding: 4px 14px;
+            border-radius: 999px; background: #e3f1ee; color: #23584f;
+            font-size: 16px; font-weight: 700; line-height: 1.35;
+        }
+        #cardLaoSpeak { position: relative; z-index: 1; }
+        #cardSpeak { margin-top: 5px; }
+
+        /* ---------- Flashcards: answer buttons ---------- */
+        .btn { min-height: 52px; border-radius: 18px; padding: 14px; font-size: 15px; }
+        .btn-know { border: 1px solid transparent; background: var(--success); color: white; }
+        .btn-dont { border: 1px solid rgba(255,59,48,0.18); background: var(--card-bg); color: var(--danger); }
+        .btn-normal { background: #e5e5ea; color: var(--text-main); }
+        .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+        .action-bar .btn { min-height: 44px; padding: 8px; }
+        .study-previous { text-align: center; margin-top: 4px; }
+        .study-previous button { min-height: 44px; padding: 10px; border: none; background: none; color: var(--text-sub); font-size: 14px; }
+
+        /* ---------- Small and short screens, reduced motion ---------- */
+        @media (max-width: 420px) {
+            .cat-scroll { gap: 3px; }
+            .cat-btn { padding-inline: 4px; font-size: 12px; }
+        }
+        @media (max-width: 360px) {
+            .container { padding: 14px 10px; }
+            .dict-header { padding: 22px 18px; }
+            .dict-item { gap: 8px; padding: 11px; }
+            .dict-actions { gap: 4px; }
+        }
+        @media (max-width: 320px) {
+            .cat-scroll { gap: 2px; }
+            .cat-btn { padding-inline: 1px; font-size: 11px; }
+        }
+        @media (max-height: 640px) {
+            .container { padding-top: 10px; }
+            .study-header small { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .page { animation: none; }
+            .flashcard.animated-flip, .flashcard.animated-flip .card-face, #progressBar { transition: none; }
+        }
+    </style>
+</head>
+<body>
+<!-- Speaker icon shared by every pronunciation button. -->
+<svg hidden>
+    <symbol id="icon-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+<button id="updateBanner" class="update-banner" type="button" onclick="applyUpdate()" hidden><span></span></button>
+
+<div id="speechNotice" class="speech-notice" role="alert" hidden></div>
+<div class="container">
+    <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
+    <div id="page-dict" class="page active">
+        <header class="dict-header">
+            <h1>小词典 <span class="dict-version">v2.0</span></h1>
+            <p>南欧江水电站学习好帮手</p>
+        </header>
+        <div class="dict-search" role="search">
+            <label for="searchInput"><span aria-hidden="true">🔍</span> 查词 · <span lang="lo">ຄົ້ນຫາຄຳສັບ</span></label>
+            <div class="search-field">
+                <input type="text" id="searchInput" aria-label="查词 · ຄົ້ນຫາຄຳສັບ：搜索老挝语、中文或拼音" class="search-box"
+                    placeholder="输入老挝语、中文或拼音" oninput="resetDictionaryBrowse()">
+                <button id="searchClear" class="search-clear" type="button" aria-label="清空搜索" onclick="clearSearch()" hidden>×</button>
+            </div>
+        </div>
+        <p id="cloudbaseStatus" class="dict-result-count" role="status" hidden></p>
+        <p id="dictResultCount" class="dict-result-count" role="status" hidden></p>
+        <div id="dictContent"></div>
+        <div id="dictMore" class="dict-more" hidden>
+            <button id="dictMoreButton" type="button" onclick="showMoreDictionaryWords()" aria-controls="dictContent">显示更多</button>
+            <span id="dictCount" role="status"></span>
+        </div>
+    </div>
+
+    <div id="page-study" class="page">
+        <div class="study-top-panel">
+            <div class="study-header">
+                <div class="study-label">🧠 记忆卡片</div>
+                <small>轻触卡片翻转，配合分类更好记。</small>
+            </div>
+            <div class="progress-track"><div id="progressBar"></div></div>
+            <div class="study-progress-label">
+                <span id="progressLabel">当前进度</span>
+                <span class="progress-right">
+                    <strong id="progressText">0/0</strong>
+                    <button id="restartStudy" class="restart-btn" type="button" onclick="openRestartDialog()">↺ 从头开始</button>
+                </span>
+            </div>
+        </div>
+
+        <div class="cat-scroll">
+            <button class="cat-btn active" onclick="setCat('全部', this)">全部词汇</button>
+            <button class="cat-btn" onclick="setCat('生活', this)">🏠 生活</button>
+            <button class="cat-btn" onclick="setCat('工作', this)">💼 工作</button>
+            <button id="randomStudy" class="cat-btn" type="button" aria-pressed="false" onclick="toggleRandomStudy(this)"><span aria-hidden="true">🎲</span> 随机</button>
+            <button class="cat-btn cat-wrong" onclick="setCat('错题', this)"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</button>
+        </div>
+
+        <div class="flashcard-wrapper">
+            <div id="mainCard" class="flashcard" onclick="stopChineseSpeech(); setCardFlipped(this, !this.classList.contains('flipped'), true)">
+                <div class="card-front card-face">
+                    <div id="cardLaoFront" class="word-lao-main">ສະບາຍດີ</div>
+                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('lao')" aria-label="朗读当前老挝语词条"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span>老挝语</span></button>
+                    <div class="hint-text">点击卡片翻看答案</div>
+                </div>
+                <div class="card-back card-face" inert>
+                    <div id="cardCatTag" class="cat-badge">分类</div>
+                    <div id="cardLaoBack" class="word-lao-sub">ສະບາຍດີ</div>
+                    <ruby id="cardZhPy" class="word-zh">你好<rt>nǐ hǎo</rt></ruby>
+                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('zh')" aria-label="朗读当前词语的中文意思"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span>中文</span></button>
+                    <div class="hint-text">如果没记住，请点击“不认识”</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-dont" onclick="handleResult(false)">❌ 不认识</button>
+            <button class="btn btn-know" onclick="handleResult(true)">✅ 记住了</button>
+        </div>
+        
+        <div class="study-previous">
+            <button type="button" onclick="navStep(-1)">← 偷看上一个</button>
+        </div>
+
+        <dialog id="restartDialog" class="restart-dialog" aria-labelledby="restartTitle">
+            <form method="dialog">
+                <h2 id="restartTitle" tabindex="-1" autofocus>从头开始？<span lang="lo">ເລີ່ມຕົ້ນໃໝ່ບໍ?</span></h2>
+                <p id="restartTextZh"></p>
+                <p id="restartTextLo" lang="lo"></p>
+                <div class="dialog-actions">
+                    <button class="btn btn-normal" value="cancel">取消<span lang="lo">ຍົກເລີກ</span></button>
+                    <button class="btn btn-know" value="confirm">从头开始<span lang="lo">ເລີ່ມໃໝ່</span></button>
+                </div>
+            </form>
+        </dialog>
+    </div>
+
+</div>
+
+<nav class="tab-bar">
+    <button class="tab-item active" onclick="navTo('dict', this)"><i>📖</i>词典</button>
+    <button class="tab-item" onclick="navTo('study', this)"><i>🧠</i>背诵</button>
+</nav>
+
+<script>
+// ==========================================
+// 1. Pronunciation: recorded clips and system speech
+// ==========================================
+// Call speak synchronously from the tap handler to preserve mobile user activation.
+const speechSupported = !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function';
+let chineseVoice = null;
+let availableVoices = [];
+let activeRecordedAudio = null;
+let recordedBoundaryTimer = null;
+let speechNoticeTimer = null;
+let activeUtterance = null; // Keep a reference and ignore delayed callbacks from canceled speech.
+
+// Public entries use hosted audio and require no Chinese TTS installation.
+function showSpeechNotice(message) {
+    const notice = document.getElementById('speechNotice');
+    notice.textContent = message;
+    notice.hidden = false;
+    clearTimeout(speechNoticeTimer);
+    speechNoticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
+}
+
+let bufferedAudioContext;
+let bufferedClip;
+const bufferedBanks = new Map();
+const pendingBufferedBanks = new Map();
+const BUFFERED_BANK_LIMIT = 4;
+const RESUME_TIMEOUT_MS = 2000;
+const SILENT_CHECK_MS = 600;
+// Set when the shared audio context stops responding, so the next tap replaces it.
+let bufferedContextStalled = false;
+
+// Phones can suspend, interrupt or wedge the shared AudioContext (memory pressure, other audio,
+// switching apps). Replace it during the tap, while the browser still allows starting audio.
+// Decoded AudioBuffers are not tied to a context, so cached banks stay usable.
+function getBufferedContext(AudioContext) {
+    const context = bufferedAudioContext;
+    const unusable = !context || bufferedContextStalled
+        || context.state === 'closed' || context.state === 'interrupted'
+        || (context.state === 'suspended' && context.namouWasRunning);
+    if (!unusable) return context;
+    if (context) {
+        for (const request of pendingBufferedBanks.values()) request.controller.abort();
+        pendingBufferedBanks.clear();
+        if (context.state !== 'closed') context.close().catch(() => {});
+    }
+    const fresh = new AudioContext();
+    fresh.addEventListener('statechange', () => {
+        if (fresh.state === 'running') fresh.namouWasRunning = true;
+    });
+    bufferedAudioContext = fresh;
+    bufferedContextStalled = false;
+    return fresh;
+}
+
+// iOS can return a context from the background that reports "running" but stays silent.
+// Replace it on the first tap after the page was hidden or restored, whatever its state.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') bufferedContextStalled = true;
+});
+window.addEventListener('pagehide', () => { bufferedContextStalled = true; });
+window.addEventListener('pageshow', () => { bufferedContextStalled = true; });
+
+function loadBufferedBank(url, context) {
+    if (bufferedBanks.has(url)) {
+        const buffer = bufferedBanks.get(url);
+        bufferedBanks.delete(url);
+        bufferedBanks.set(url, buffer);
+        return Promise.resolve(buffer);
+    }
+    if (pendingBufferedBanks.has(url)) return pendingBufferedBanks.get(url).promise;
+
+    const request = { controller: new AbortController() };
+    const { signal } = request.controller;
+    request.promise = (async () => {
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error('Audio download failed');
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        // Decoding cannot be canceled. Discard results from aborted requests.
+        if (!signal.aborted) {
+            bufferedBanks.set(url, buffer);
+            if (bufferedBanks.size > BUFFERED_BANK_LIMIT) {
+                bufferedBanks.delete(bufferedBanks.keys().next().value);
+            }
+        }
+        return buffer;
+    })().finally(() => {
+        if (pendingBufferedBanks.get(url) === request) pendingBufferedBanks.delete(url);
+    });
+    pendingBufferedBanks.set(url, request);
+    return request.promise;
+}
+
+function stopBufferedClip(nextUrl) {
+    if (!bufferedClip) return;
+    const playback = bufferedClip;
+    bufferedClip = null;
+    clearTimeout(playback.timer);
+    // Reuse the in-flight request for the same bank and cancel only the previous playback.
+    if (playback.url !== nextUrl) {
+        const request = pendingBufferedBanks.get(playback.url);
+        pendingBufferedBanks.delete(playback.url);
+        request?.controller.abort();
+    }
+    if (playback.source) {
+        playback.source.onended = null;
+        try { playback.source.stop(); } catch {} // Older WebKit throws if already stopped.
+    }
+}
+
+async function playBufferedClip(text, clip, AudioContext) {
+    const playback = { url: clip.src };
+    bufferedClip = playback;
+    playback.timer = setTimeout(() => {
+        if (bufferedClip !== playback) return;
+        stopBufferedClip();
+        showSpeechNotice('音频加载超时，请检查网络后重试。');
+    }, 15000);
+    try {
+        // Create or replace the context and call resume() synchronously in the tap.
+        const context = getBufferedContext(AudioContext);
+        const resumed = context.resume().then(() => true, () => false);
+        const running = await Promise.race([
+            resumed, new Promise(resolve => setTimeout(() => resolve(false), RESUME_TIMEOUT_MS))
+        ]);
+        if (bufferedClip !== playback) return;
+        if (!running || context.state !== 'running') {
+            bufferedContextStalled = true;
+            stopBufferedClip();
+            showSpeechNotice('声音暂时没有反应，请再点一次朗读按钮。');
+            return;
+        }
+        context.namouWasRunning = true;
+        const buffer = await loadBufferedBank(clip.src, context);
+        if (bufferedClip !== playback) return;
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.onended = () => {
+            if (bufferedClip !== playback) return;
+            bufferedClip = null;
+            setSpeechStatus('朗读结束，可点击再次播放。');
+        };
+        source.start(0, clip.start, clip.end - clip.start);
+        playback.source = source;
+        clearTimeout(playback.timer);
+        setSpeechStatus('正在朗读：' + text);
+        // A silent context keeps its clock still. Check that audio time advances (every clip
+        // is longer than this check); otherwise replace the context on the next tap.
+        const startedAt = context.currentTime;
+        playback.timer = setTimeout(() => {
+            if (bufferedClip !== playback || context.currentTime > startedAt + 0.05) return;
+            bufferedContextStalled = true;
+            stopBufferedClip();
+            showSpeechNotice('声音暂时没有反应，请再点一次朗读按钮。');
+        }, SILENT_CHECK_MS);
+    } catch (error) {
+        if (bufferedClip !== playback) return;
+        stopBufferedClip();
+        showSpeechNotice('音频播放失败，请检查网络后点击重试。');
+    }
+}
+
+function playRecordedSpeech(text, clip) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const { userAgent, platform, maxTouchPoints, audioSession } = window.navigator;
+    const isAppleMobile = /iPad|iPhone|iPod/i.test(userAgent)
+        || (platform === 'MacIntel' && maxTouchPoints > 1);
+    if (AudioContext && (isAppleMobile || /Android/i.test(userAgent))) {
+        // Set the playback session on tap so iOS does not treat speech as ambient audio.
+        if (isAppleMobile && audioSession) {
+            try { audioSession.type = 'playback'; } catch {}
+        }
+        playBufferedClip(text, clip, AudioContext);
+        return;
+    }
+    const audio = new window.Audio(clip.src + '#t=' + clip.start + ',' + clip.end);
+    activeRecordedAudio = audio;
+    audio.id = 'recordedSpeechAudio';
+    audio.hidden = true;
+    document.body.appendChild(audio);
+    audio.preload = 'auto';
+    audio.muted = true; // Mute until the initial seek completes to avoid playing the start of the file.
+    const isCurrent = () => activeRecordedAudio === audio;
+    const finish = () => {
+        if (!isCurrent()) return;
+        audio.pause();
+        audio.remove();
+        activeRecordedAudio = null;
+        clearInterval(recordedBoundaryTimer);
+        setSpeechStatus('朗读结束，可点击再次播放。');
+    };
+    const checkBoundary = () => {
+        if (isCurrent() && audio.currentTime >= clip.end) finish();
+    };
+    audio.onloadedmetadata = () => {
+        if (!isCurrent()) return;
+        // Use both a media fragment and an explicit seek for browser compatibility.
+        if (Math.abs(audio.currentTime - clip.start) > 0.15) audio.currentTime = clip.start;
+    };
+    audio.onplaying = () => {
+        if (!isCurrent()) return;
+        if (audio.currentTime < clip.start - 0.1 || audio.currentTime >= clip.end) {
+            audio.currentTime = clip.start;
+        } else {
+            audio.muted = false;
+        }
+        setSpeechStatus('正在朗读：' + text);
+    };
+    audio.onseeked = () => {
+        if (isCurrent() && audio.currentTime >= clip.start - 0.1 && audio.currentTime < clip.end) audio.muted = false;
+    };
+    audio.ontimeupdate = checkBoundary;
+    audio.onended = finish;
+    audio.onerror = () => {
+        if (!isCurrent()) return;
+        finish();
+        showSpeechNotice('音频加载失败，请检查网络后点击重试。');
+    };
+    recordedBoundaryTimer = setInterval(checkBoundary, 40);
+    try {
+        // Start HTML audio in the click handler without waiting for downloads or system speech.
+        const playing = audio.play();
+        if (playing && typeof playing.catch === 'function') playing.catch(() => {
+            if (!isCurrent()) return;
+            finish();
+            showSpeechNotice('播放未成功，请检查媒体音量并再次点击朗读按钮。');
+        });
+    } catch (error) {
+        audio.onerror();
+    }
+}
+
+function setSpeechStatus(message) {
+    document.getElementById('speechStatus').textContent = message;
+}
+
+function refreshVoices() {
+    if (!speechSupported) {
+        setSpeechStatus('当前浏览器不支持中文朗读，请换用支持语音合成的浏览器。');
+        return;
+    }
+    availableVoices = window.speechSynthesis.getVoices();
+    const language = voice => voice.lang.replace(/_/g, '-').toLowerCase();
+    chineseVoice = availableVoices.find(v => language(v) === 'zh-cn')
+        || availableVoices.find(v => /^(zh-hans|cmn)(-|$)/.test(language(v)))
+        || availableVoices.find(v => /^zh(-|$)/.test(language(v))) || null;
+    if (!activeUtterance && !activeRecordedAudio) {
+        setSpeechStatus(chineseVoice ? '中文语音已就绪，点击“中文”朗读按钮即可朗读。'
+            : availableVoices.length ? '未找到中文语音，请在设备的语音设置中安装或下载中文（普通话）语音后重试。'
+            : '语音列表暂未就绪；可点击尝试。若无声音，请安装中文语音或更换浏览器。');
+    }
+}
+
+function stopChineseSpeech(nextUrl) {
+    stopBufferedClip(nextUrl);
+    clearInterval(recordedBoundaryTimer);
+    if (activeRecordedAudio) {
+        activeRecordedAudio.onloadedmetadata = null;
+        activeRecordedAudio.onplaying = null;
+        activeRecordedAudio.onseeked = null;
+        activeRecordedAudio.onerror = null;
+        activeRecordedAudio.onended = null;
+        activeRecordedAudio.ontimeupdate = null;
+        activeRecordedAudio.pause();
+        activeRecordedAudio.remove();
+        activeRecordedAudio = null;
+    }
+    const wasActive = !!activeUtterance;
+    activeUtterance = null;
+    if (speechSupported) window.speechSynthesis.cancel();
+    if (wasActive) refreshVoices();
+}
+
+// Keep the pressed color briefly so feedback is noticeable on mobile.
+const speechButtonTimers = new WeakMap();
+document.addEventListener('click', event => {
+    const button = event.target.closest('.speak-btn');
+    if (!button || button.disabled) return;
+    clearTimeout(speechButtonTimers.get(button));
+    button.classList.add('is-pressed');
+    speechButtonTimers.set(button, setTimeout(() => button.classList.remove('is-pressed'), 350));
+}, true);
+
+// Every cloud entry has recordings; these two only run if one is missing.
+function speakLao(text) {
+    if (!text) return;
+    stopChineseSpeech();
+    showSpeechNotice('这个老挝语词条暂未配音。');
+}
+
+function speakChinese(text) {
+    if (typeof text !== 'string' || !text.trim()) return;
+    stopChineseSpeech();
+    // Use system speech when an entry has no recording.
+    refreshVoices();
+    if (!speechSupported) {
+        showSpeechNotice('这个自定义词语尚未配音，当前浏览器不支持系统朗读。');
+        return;
+    }
+    if (availableVoices.length && !chineseVoice) {
+        showSpeechNotice('这个自定义词语尚未配音；请安装中文系统语音后重试。');
+        return;
+    }
+    const utterance = new window.SpeechSynthesisUtterance(text.trim().replace(/\s*\/\s*/g, '，'));
+    utterance.lang = 'zh-CN';
+    if (chineseVoice) utterance.voice = chineseVoice;
+    utterance.rate = 0.9;
+    activeUtterance = utterance;
+    setSpeechStatus('正在准备朗读；若无声音，请检查音量、中文语音和浏览器支持。');
+    utterance.onstart = () => {
+        if (activeUtterance === utterance) setSpeechStatus('正在朗读：' + text.trim());
+    };
+    utterance.onend = () => {
+        if (activeUtterance !== utterance) return;
+        activeUtterance = null;
+        setSpeechStatus('朗读结束，可点击再次播放。');
+    };
+    utterance.onerror = () => {
+        if (activeUtterance !== utterance) return;
+        activeUtterance = null;
+        setSpeechStatus('朗读失败，请再次点击。');
+        showSpeechNotice('系统朗读失败；这个自定义词语尚未配音，请检查中文语音或更换浏览器。');
+    };
+    try {
+        // Start in the click handler without waiting for voiceschanged or an asynchronous callback.
+        window.speechSynthesis.speak(utterance);
+    } catch (error) {
+        utterance.onerror();
+    }
+}
+
+function initChineseSpeech() {
+    refreshVoices();
+    if (speechSupported) window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopChineseSpeech();
+    });
+    window.addEventListener('pagehide', stopChineseSpeech);
+    document.getElementById('cardSpeak').disabled = false;
+}
+
+// ==========================================
+// 2. Pinyin
+// ==========================================
+// Readings the pinyin library gets wrong for polyphonic characters. Displayed pinyin and
+// pinyin search both use these. Add a word or the shortest phrase that fixes the reading.
+const pinyinCorrections = {
+    '值长': 'zhí zhǎng',
+    '卷尺': 'juǎn chǐ',
+    '卷扬机': 'juǎn yáng jī',
+    '差旅': 'chāi lǚ',
+    '差动': 'chā dòng',
+    '空载': 'kōng zài'
+};
+if (typeof pinyinPro.customPinyin === 'function') pinyinPro.customPinyin(pinyinCorrections);
+
+// ==========================================
+// 3. Saved state
+// ==========================================
+// Only cloudbase_study_positions_v1 and cloudbase_review_ids_v1 are used. Data that older
+// versions saved in this browser (lao_custom_v12, lao_wrong_v12, lao_*_v11) is left untouched.
+function readStored(key, fallback, missing = fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) return missing;
+        const value = JSON.parse(raw);
+        const valid = Array.isArray(fallback) ? Array.isArray(value)
+            : value !== null && typeof value === 'object' && !Array.isArray(value);
+        if (valid) return value;
+    } catch {
+        // Fall back to defaults if storage cannot be read or parsed.
+    }
+    console.warn(`Could not read stored data for ${key} or its format is invalid. Using the default value.`);
+    return fallback;
+}
+
+let currentCat = '全部';
+let currentList = [];
+let randomStudy = false;
+let currentIndex = 0;
+
+// ==========================================
+// 4. Pages and navigation
+// ==========================================
+function navTo(pageId, tabElement) {
+    stopChineseSpeech();
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+    
+    document.getElementById('page-' + pageId).classList.add('active');
+    if (tabElement) tabElement.classList.add('active');
+
+    if (pageId === 'study') refreshStudy();
+    if (pageId === 'dict') renderDict();
+}
+
+// ==========================================
+// 5. Dictionary
+// ==========================================
+// Accept pinyin without tones or spaces. Preserve Lao tone and vowel marks.
+// The cloud search returns every matching entry; this ranks them the same way as before.
+function searchDictionary(query, words) {
+    const compact = value => value.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+    const pinyin = value => compact(value).normalize('NFD')
+        .replace(/u\u0308/g, 'v').replace(/[\u0300-\u036f'’-]/g, '');
+    const keyword = compact(query);
+    const phonetic = pinyin(query);
+    const rankText = fields => {
+        if (fields.includes(keyword)) return 0;
+        if (fields.some(field => field.startsWith(keyword))) return 2;
+        if (fields.some(field => field.includes(keyword))) return 3;
+        return Infinity;
+    };
+
+    return words.map(word => {
+        const pronunciations = word.py.split('；').map(pinyin);
+        const matches = word.meanings.map((meaning, index) => {
+            const full = compact(meaning);
+            const fields = [full, ...full.split(/[/、,;()]/).filter(Boolean)];
+            const sound = pronunciations[index];
+            const soundRank = !phonetic ? Infinity : sound === phonetic ? 1
+                : sound?.includes(phonetic) ? 4 : Infinity;
+            return Math.min(rankText(fields), soundRank);
+        });
+        const bestMeaning = Math.min(...matches);
+        const rank = Math.min(rankText([compact(word.lao), ...compact(word.lao).split('/')]), bestMeaning);
+        const matchedIndices = Number.isFinite(bestMeaning)
+            ? matches.flatMap((score, index) => score === bestMeaning ? [index] : [])
+            : [];
+        return { word, rank, matchedIndices };
+    }).filter(match => Number.isFinite(match.rank)).sort((a, b) => a.rank - b.rank);
+}
+
+const DICTIONARY_INITIAL_COUNT = 20;
+const DICTIONARY_BATCH_SIZE = 50;
+const DICTIONARY_BROWSE_CAP = 999;
+let dictionaryBrowseLimit = DICTIONARY_INITIAL_COUNT;
+// Number of entries in the cloud dictionary; unknown until the first "show more" request.
+let cloudDictionaryTotal = Infinity;
+
+function resetDictionaryBrowse() {
+    dictionaryBrowseLimit = DICTIONARY_INITIAL_COUNT;
+    renderDict();
+}
+
+function clearSearch() {
+    const input = document.getElementById('searchInput');
+    input.value = '';
+    resetDictionaryBrowse();
+    input.focus();
+}
+
+function showMoreDictionaryWords() {
+    const start = dictionaryBrowseLimit;
+    dictionaryBrowseLimit = Math.min(start + DICTIONARY_BATCH_SIZE, DICTIONARY_BROWSE_CAP, cloudDictionaryTotal);
+    renderDict(start);
+}
+
+// Find which characters of a meaning matched the search so only they are highlighted.
+// Returns [start, end) in characters, or null if the match cannot be located.
+function matchedRange(text, query) {
+    const fold = value => value.normalize('NFKC').toLowerCase();
+    const toneless = value => fold(value).normalize('NFD')
+        .replace(/ü/g, 'v').replace(/[̀-ͯ'’-]/g, '').replace(/\s+/g, '');
+    const chars = Array.from(text);
+    const keyword = Array.from(fold(query).replace(/\s+/g, ''));
+    if (!keyword.length) return null;
+
+    // Direct text match, ignoring spaces inside the meaning.
+    const kept = chars.flatMap((char, index) => /\s/.test(char) ? [] : [[fold(char), index]]);
+    for (let i = 0; i + keyword.length <= kept.length; i++) {
+        if (keyword.every((char, offset) => kept[i + offset][0] === char)) {
+            return [kept[i][1], kept[i + keyword.length - 1][1] + 1];
+        }
+    }
+
+    // Pinyin match starting at a syllable; the last syllable may be typed partially.
+    const phonetic = toneless(query);
+    const syllables = pinyinPro.pinyin(text, { type: 'array' }).map(toneless);
+    if (!phonetic || syllables.length !== chars.length) return null;
+    for (let i = 0; i < syllables.length; i++) {
+        if (!syllables[i]) continue;
+        let rest = phonetic;
+        let end = i;
+        while (end < syllables.length && rest) {
+            const syllable = syllables[end];
+            if (!syllable) { end++; continue; }
+            if (rest.startsWith(syllable)) rest = rest.slice(syllable.length);
+            else if (syllable.startsWith(rest)) rest = '';
+            else break;
+            end++;
+        }
+        if (!rest) return [i, end];
+    }
+    return null;
+}
+
+// Simple line icon used on every pronunciation button.
+const SPEAKER_ICON = '<svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg>';
+
+const HOME_WORDS = [{"lao":"ສະບາຍດີ","zh":"你好","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":0.0,"end":1.872},"zhClip":{"src":"audio/mandarin-94.mp3","start":0.0,"end":0.817}},{"lao":"ຂອບໃຈ","zh":"谢谢","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":2.472,"end":4.344},"zhClip":{"src":"audio/mandarin-94.mp3","start":1.517,"end":2.386}},{"lao":"ຂໍໂທດ","zh":"对不起","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":4.944,"end":6.816},"zhClip":{"src":"audio/mandarin-94.mp3","start":3.086,"end":4.084}},{"lao":"ລາກ່ອນ","zh":"再见","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":7.416,"end":9.288},"zhClip":{"src":"audio/mandarin-94.mp3","start":4.784,"end":5.614}},{"lao":"ແມ່ນແລ້ວ","zh":"是的","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":9.888,"end":11.76},"zhClip":{"src":"audio/mandarin-94.mp3","start":6.314,"end":7.166}},{"lao":"ບໍ່ແມ່ນ","zh":"不是","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":12.36,"end":14.232},"zhClip":{"src":"audio/mandarin-94.mp3","start":7.866,"end":8.727}},{"lao":"ກິນເຂົ້າ","zh":"吃饭","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":14.832,"end":16.704},"zhClip":{"src":"audio/mandarin-94.mp3","start":9.427,"end":10.261}},{"lao":"ດື່ມນ້ຳ","zh":"喝水","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":17.304,"end":19.176},"zhClip":{"src":"audio/mandarin-94.mp3","start":10.961,"end":11.894}},{"lao":"ແຊບ","zh":"好吃","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":19.776,"end":21.648},"zhClip":{"src":"audio/mandarin-94.mp3","start":12.594,"end":13.5}},{"lao":"ຕະຫຼາດ","zh":"市场","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":22.248,"end":24.12},"zhClip":{"src":"audio/mandarin-94.mp3","start":14.2,"end":15.128}},{"lao":"ລາຄາເທົ່າໃດ","zh":"多少钱","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":24.72,"end":26.712},"zhClip":{"src":"audio/mandarin-94.mp3","start":15.828,"end":16.891}},{"lao":"ແພງ","zh":"贵","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":27.312,"end":29.184},"zhClip":{"src":"audio/mandarin-94.mp3","start":17.591,"end":18.221}},{"lao":"ຫ້ອງນ້ຳ","zh":"洗手间/厕所","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":29.784,"end":31.656},"zhClip":{"src":"audio/mandarin-94.mp3","start":18.921,"end":20.899}},{"lao":"ໂຮງແຮມ","zh":"酒店","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":32.256,"end":34.128},"zhClip":{"src":"audio/mandarin-94.mp3","start":21.599,"end":22.46}},{"lao":"ສະໜາມບິນ","zh":"机场","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":34.728,"end":36.6},"zhClip":{"src":"audio/mandarin-94.mp3","start":23.16,"end":24.039}},{"lao":"ໂຮງໝໍ","zh":"医院","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":37.2,"end":39.072},"zhClip":{"src":"audio/mandarin-94.mp3","start":24.739,"end":25.575}},{"lao":"ຮ້ອນ","zh":"热","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":39.672,"end":41.544},"zhClip":{"src":"audio/mandarin-94.mp3","start":26.275,"end":26.934}},{"lao":"ໜາວ","zh":"冷","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":42.144,"end":44.016},"zhClip":{"src":"audio/mandarin-94.mp3","start":27.634,"end":28.261}},{"lao":"ຊື້","zh":"买","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":44.616,"end":46.488},"zhClip":{"src":"audio/mandarin-94.mp3","start":28.961,"end":29.574}},{"lao":"ຂາຍ","zh":"卖","cat":"生活","laoClip":{"src":"audio/lao/chanthavong-51.mp3","start":47.088,"end":48.96},"zhClip":{"src":"audio/mandarin-94.mp3","start":30.274,"end":30.884}}];
+const CLOUDBASE_PUBLIC_KEY = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjcyMTlmOTVkLWY0OWItNDJkYi1hM2QyLWFiMzEyMGFjZTFhZiJ9.eyJpc3MiOiJodHRwczovL2RlZmVhdGVkLXNocmV3LWQ4Z2FlcmtycDkyZGM5MjZhLmFwaS50Y2xvdWRiYXNlZ2F0ZXdheS5jb20iLCJzdWIiOiJhbm9uIiwiYXVkIjoiZGVmZWF0ZWQtc2hyZXctZDhnYWVya3JwOTJkYzkyNmEiLCJleHAiOjQwOTk3NzUxMDYsImlhdCI6MTc5NjA5MTkwNiwibm9uY2UiOiJYdlMyOU95eFJPcWpJUWdRaTcwQnVnIiwiYXRfaGFzaCI6Ilh2UzI5T3l4Uk9xaklRZ1FpNzBCdWciLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoiZGVmZWF0ZWQtc2hyZXctZDhnYWVya3JwOTJkYzkyNmEiLCJtZXRhIjp7InBsYXRmb3JtIjoiUHVibGlzaGFibGVLZXkifSwicm9sZSI6ImFub24iLCJpc19hbm9ueW1vdXMiOnRydWUsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImFub255bW91cyIsInByb3ZpZGVycyI6WyJhbm9ueW1vdXMiXX0sInVzZXJfbWV0YWRhdGEiOnsibmFtZSI6IkFub255bW91cyJ9LCJ1c2VyX3R5cGUiOiIiLCJjbGllbnRfdHlwZSI6ImNsaWVudF91c2VyIiwiaXNfc3lzdGVtX2FkbWluIjpmYWxzZX0.BBYGSg_micQhahbVz2tj-WZ7e9pNQx3p_uKdUBjqOqSpSY45Bj3Ir_ndHezEDDH983QOamZDbnjrA27ycKn4fcYPU5zxQOXWSieXrzXHVmvb6M97WHORy8pmFupbkGm96GCBJu5GgwfTIe54DUSFBvyQDK2m6Plt8FhEZYdtVzo5I9VFB_UBj5lkPzTgZrBI5bw_HH5AcQCbdrYP_dmJOo9AdAJ6EbZbtfSUeuH7yhPOpHLMpNLneWb5uw18ZI-MnyiUN7dOAO1xZFlKUzeJLVClamKrh_6b45_8oLRVFixzwr9czSY7S4yl24LLygb9Z_BFvip6y_8Ko5gt3bqs8A";
+// Recordings live in the public CloudBase storage bucket; clip paths such as audio/mandarin-94.mp3 resolve against it.
+const CLOUD_AUDIO_BASE = 'https://defeated-shrew-d8gaerkrp92dc926a.api.tcloudbasegateway.com/v1/storages/object/public/dic-audio/';
+const CLOUD_DICTIONARY_URL = 'https://defeated-shrew-d8gaerkrp92dc926a.api.tcloudbasegateway.com/v1/rdb/rest/rpc/search_dictionary';
+const CLOUD_PAGE_ROWS = 1000;
+const SEARCH_DELAY_MS = 300; // Wait until typing pauses before searching.
+const CLOUD_CACHE_SIZE = 100;
+const cloudCache = new Map();
+let cloudSearchRequest;
+let searchTimer;
+
+// Call a cloud function. Answers are remembered for this visit, so repeating a search,
+// a card or a "show more" batch does not call the cloud again.
+async function cloudCall(fn, body, signal, offset = 0) {
+    const url = CLOUD_DICTIONARY_URL.replace(/search_dictionary$/, fn) + (offset ? `?offset=${offset}` : '');
+    const cacheKey = url + ' ' + JSON.stringify(body);
+    if (cloudCache.has(cacheKey)) return cloudCache.get(cacheKey);
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + CLOUDBASE_PUBLIC_KEY },
+        body: JSON.stringify(body),
+        signal
+    });
+    if (!response.ok) throw new Error(`${fn} failed`);
+    const data = await response.json();
+    cloudCache.set(cacheKey, data);
+    if (cloudCache.size > CLOUD_CACHE_SIZE) cloudCache.delete(cloudCache.keys().next().value);
+    return data;
+}
+
+function setCloudStatus(text) {
+    const status = document.getElementById('cloudbaseStatus');
+    status.textContent = text;
+    status.hidden = !text;
+}
+
+function cloudRowToWord(row) {
+    return { lao: row.word, zh: row.meaning, cat: row.category, py: row.pinyin,
+        meanings: row.meaning.split('；'), laoClip: row.lao_audio, zhClip: row.zh_audio };
+}
+
+// Fetch the next batch of the browse list (same order as before) and append it.
+async function loadMoreDictionaryWords(start, key) {
+    const request = new AbortController();
+    cloudSearchRequest = request;
+    const timeout = setTimeout(() => request.abort(), 10000);
+    const button = document.getElementById('dictMoreButton');
+    button.disabled = true;
+    document.getElementById('dictCount').textContent = '正在加载…';
+    try {
+        const rows = await cloudCall('browse_dictionary',
+            { start_at: start, take: dictionaryBrowseLimit - start }, request.signal);
+        if (cloudSearchRequest !== request) return;
+        if (rows.length) cloudDictionaryTotal = rows[0].total;
+        dictionaryBrowseLimit = start + rows.length;
+        if (rows.length) renderDictionaryRows(start, rows.map(row => ({ word: cloudRowToWord(row), matchedIndices: [] })));
+        else updateDictionaryMore('');
+    } catch {
+        if (cloudSearchRequest !== request) return;
+        dictionaryBrowseLimit = start;
+        updateDictionaryMore('');
+        document.getElementById('dictCount').textContent = '云端暂不可用，请稍后重试。';
+    } finally {
+        clearTimeout(timeout);
+        button.disabled = false;
+    }
+}
+
+function renderDict(start = 0) {
+    clearTimeout(searchTimer);
+    cloudSearchRequest?.abort();
+    cloudSearchRequest = null;
+    const query = document.getElementById('searchInput').value.trim();
+    const key = CLOUDBASE_PUBLIC_KEY;
+    if (!query && start && key) {
+        loadMoreDictionaryWords(start, key);
+        return;
+    }
+    if (!query) {
+        setCloudStatus('');
+        dictionaryBrowseLimit = DICTIONARY_INITIAL_COUNT;
+        const openingRows = HOME_WORDS.map(entry => {
+            const meanings = entry.zh.split('；');
+            const py = meanings.map(meaning => pinyinPro.pinyin(meaning)).join('；');
+            return { word: { ...entry, meanings, py }, matchedIndices: [] };
+        });
+        renderDictionaryRows(0, openingRows);
+        return;
+    }
+    if (!key) {
+        renderDictionaryRows(0, []);
+        setCloudStatus('云端词库尚未配置。');
+        return;
+    }
+    const request = new AbortController();
+    cloudSearchRequest = request;
+    renderDictionaryRows(0, []);
+    setCloudStatus('正在查找云端词库…');
+    searchTimer = setTimeout(async () => {
+        const timeout = setTimeout(() => request.abort(), 10000);
+        try {
+            // The gateway returns at most CLOUD_PAGE_ROWS rows per response; fetch the rest by offset.
+            const rows = [];
+            for (let page = 0; page < 5; page++) {
+                const batch = await cloudCall('search_dictionary', { q: query }, request.signal, rows.length);
+                rows.push(...batch);
+                if (batch.length < CLOUD_PAGE_ROWS) break;
+            }
+            // The cloud returns every match; rank and highlight them the same way as before.
+            const matches = searchDictionary(query, rows.map(cloudRowToWord));
+            if (cloudSearchRequest !== request) return;
+            renderDictionaryRows(0, matches);
+            setCloudStatus('');
+        } catch {
+            if (cloudSearchRequest !== request) return;
+            renderDictionaryRows(0, []);
+            setCloudStatus('云端暂不可用，请稍后重试。');
+        } finally {
+            clearTimeout(timeout);
+        }
+    }, SEARCH_DELAY_MS);
+}
+
+
+function renderDictionaryRows(start = 0, cloudResults) {
+    const query = document.getElementById('searchInput').value.trim();
+    const result = cloudResults;
+
+    const html = result.map(() => `
+        <div class="dict-item">
+            <div>
+                <div class="dict-head"><span class="dict-lao"></span><span class="dict-category"></span></div>
+                <div class="dict-meanings"></div>
+            </div>
+            <div class="dict-actions">
+                <button class="speak-btn lao-speak-btn" type="button" aria-label="朗读老挝语">${SPEAKER_ICON}<span>老挝语</span></button>
+                <button class="speak-btn zh-speak-btn" type="button" aria-label="朗读中文意思">${SPEAKER_ICON}<span>中文</span></button>
+            </div>
+        </div>
+    `).join('');
+    
+    const dictContent = document.getElementById('dictContent');
+    const fragment = document.createElement('template');
+    fragment.innerHTML = html || '<div class="dict-empty">暂无查询结果</div>';
+    // Use entry data directly in the event handler so quotes and other characters remain literal.
+    fragment.content.querySelectorAll('.zh-speak-btn').forEach((button, index) => {
+        const { word, matchedIndices } = result[index];
+        const row = button.closest('.dict-item');
+        row.querySelector('.dict-lao').textContent = word.lao;
+        row.querySelector('.lao-speak-btn').addEventListener('click', () => {
+            if (!word.laoClip) return speakLao(word.lao);
+            const clip = { ...word.laoClip, src: new URL(word.laoClip.src, CLOUD_AUDIO_BASE).href };
+            stopChineseSpeech(clip.src);
+            playRecordedSpeech(word.lao, clip);
+        });
+        const category = row.querySelector('.dict-category');
+        category.textContent = word.cat;
+        category.classList.add(word.cat === '工作' ? 'cat-work' : 'cat-life');
+        const meanings = row.querySelector('.dict-meanings');
+        const pronunciations = word.py.split('；');
+        // All meanings on one line, separated by slashes, followed by the pinyin.
+        const line = document.createElement('div');
+        line.className = 'dict-meaning';
+        const label = document.createElement('span');
+        label.className = 'dict-zh';
+        word.meanings.forEach((text, meaningIndex) => {
+            if (meaningIndex) label.append('/');
+            if (matchedIndices.includes(meaningIndex)) {
+                // Highlight only the matched characters; fall back to the whole meaning.
+                const chars = Array.from(text);
+                const [from, to] = matchedRange(text, query) || [0, chars.length];
+                const mark = document.createElement('mark');
+                mark.className = 'matched-meaning';
+                mark.textContent = chars.slice(from, to).join('');
+                label.append(chars.slice(0, from).join(''), mark, chars.slice(to).join(''));
+            } else {
+                label.append(text);
+            }
+        });
+        const pinyin = document.createElement('span');
+        pinyin.className = 'dict-py';
+        pinyin.textContent = pronunciations.join(' / ');
+        line.append(label, ' ', pinyin);
+        meanings.appendChild(line);
+        button.addEventListener('click', () => {
+            if (!word.zhClip) return speakChinese(speechText(word));
+            const clip = { ...word.zhClip, src: new URL(word.zhClip.src, CLOUD_AUDIO_BASE).href };
+            stopChineseSpeech(clip.src);
+            playRecordedSpeech(speechText(word), clip);
+        });
+    });
+    if (start && !query) dictContent.append(fragment.content);
+    else dictContent.replaceChildren(fragment.content);
+
+    document.getElementById('searchClear').hidden = !query;
+    const resultCount = document.getElementById('dictResultCount');
+    resultCount.hidden = !query;
+    resultCount.textContent = query ? (result.length ? `找到 ${result.length} 条` : '') : '';
+    updateDictionaryMore(query);
+}
+
+// "Show more" button and count under the browse list (hidden while searching).
+function updateDictionaryMore(query) {
+    const browseTotal = Math.min(DICTIONARY_BROWSE_CAP, cloudDictionaryTotal);
+    const shown = Math.min(dictionaryBrowseLimit, browseTotal);
+    const allShown = shown === cloudDictionaryTotal;
+    document.getElementById('dictMore').hidden = Boolean(query);
+    document.getElementById('dictMoreButton').hidden = shown === browseTotal;
+    document.getElementById('dictCount').textContent = allShown
+        ? `已显示全部 ${cloudDictionaryTotal} 条词汇`
+        : shown === DICTIONARY_BROWSE_CAP
+            ? `已显示 ${shown} 条，其余词汇可用搜索查找`
+            : `已显示 ${shown} / ${browseTotal} 条`;
+}
+
+// ==========================================
+// 6. Flashcards and study progress
+// ==========================================
+function setCat(cat, btnElement) {
+    const categoryChanged = currentCat !== cat;
+    currentCat = cat;
+    document.querySelectorAll('.cat-scroll .cat-btn:not(#randomStudy)').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+    refreshStudy(categoryChanged);
+}
+
+function toggleRandomStudy(button) {
+    randomStudy = !randomStudy;
+    button.setAttribute('aria-pressed', String(randomStudy));
+    button.classList.toggle('active', randomStudy);
+    refreshStudy(true);
+}
+
+const studyMemoryKey = 'cloudbase_study_positions_v1';
+const reviewKey = 'cloudbase_review_ids_v1';
+const studyPositions = readStored(studyMemoryKey, {});
+let reviewIds = readStored(reviewKey, []);
+let studyPosition = 0;
+let studyTotal = 0;
+let studySeed = '';
+let studyRequest;
+
+function refreshStudy(resetRandom = false) {
+    if (resetRandom) studySeed = randomStudy ? crypto.randomUUID() : '';
+    studyPosition = randomStudy ? (resetRandom ? 0 : studyPosition) : studyPositions[currentCat] || 0;
+    loadCloudCard();
+}
+
+async function loadCloudCard() {
+    studyRequest?.abort();
+    const request = new AbortController();
+    studyRequest = request;
+    const timeout = setTimeout(() => request.abort(), 7000);
+    currentIndex = 0;
+    currentList = [];
+    updateCardUI();
+    const status = document.getElementById('cardLaoFront');
+    const key = CLOUDBASE_PUBLIC_KEY;
+    if (!key || (currentCat === '错题' && !reviewIds.length)) {
+        clearTimeout(timeout);
+        studyTotal = 0;
+        if (!key) status.textContent = '云端词库尚未配置。';
+        return;
+    }
+    const body = { study_mode: currentCat, card_position: Math.max(0, studyPosition), shuffle_seed: studySeed };
+    if (currentCat === '错题') {
+        studyPosition %= reviewIds.length;
+        body.card_id = reviewIds[studyPosition];
+    }
+    status.textContent = '正在加载词卡…';
+    try {
+        const row = await cloudCall('dictionary_card', body, request.signal);
+        if (studyRequest !== request) return;
+        if (!row) {
+            status.textContent = '没有找到这张词卡。';
+            return;
+        }
+        studyTotal = currentCat === '错题' ? reviewIds.length : Number(row.total);
+        if (currentCat !== '错题') studyPosition = Number(row.n) - 1;
+        currentList = [{ id: row.id, lao: row.word, cat: row.category, py: row.pinyin,
+            meanings: row.meaning.split('；'), laoClip: row.lao_audio, zhClip: row.zh_audio }];
+        updateCardUI();
+    } catch {
+        if (studyRequest === request) status.textContent = '加载失败，返回词典或重新选择分类重试。';
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+function speakCloudCard(language) {
+    const word = currentList[0];
+    const reference = language === 'lao' ? word?.laoClip : word?.zhClip;
+    if (!reference) return;
+    const clip = { ...reference, src: new URL(reference.src, CLOUD_AUDIO_BASE).href };
+    stopChineseSpeech(clip.src);
+    playRecordedSpeech(language === 'lao' ? word.lao : speechText(word), clip);
+}
+
+// Read all meanings together; the recordings pause at each slash.
+function speechText(word) {
+    return word ? word.meanings.join('/') : '';
+}
+
+function setCardFlipped(card, flipped, animate = false) {
+    card.classList.toggle('animated-flip', animate);
+    card.querySelector('.card-front').inert = flipped;
+    card.querySelector('.card-back').inert = !flipped;
+    card.classList.toggle('flipped', flipped);
+}
+
+function renderCardMeaning(meaning, pinyin) {
+    const ruby = document.getElementById('cardZhPy');
+    const rt = document.createElement('rt');
+    rt.textContent = pinyin;
+    ruby.replaceChildren(document.createTextNode(meaning), rt);
+}
+
+function updateCardUI() {
+    const wordForSpeech = currentList[currentIndex];
+    stopChineseSpeech();
+    document.getElementById('cardSpeak').disabled = currentList.length === 0;
+    document.getElementById('cardLaoSpeak').disabled = currentList.length === 0;
+    document.getElementById('restartStudy').hidden = currentList.length === 0;
+    const card = document.getElementById('mainCard');
+    card.classList.toggle('long-prompt', (wordForSpeech?.lao.length || 0) > 26);
+    setCardFlipped(card, false); // Reset the card face when changing words.
+    
+    // Handle an empty list.
+    if (currentList.length === 0) {
+        document.getElementById('cardLaoFront').textContent = "太棒了";
+        document.getElementById('cardLaoBack').textContent = "空空如也";
+        renderCardMeaning("该分类下没有词汇", "请添加或切换分类");
+        document.getElementById('cardCatTag').hidden = true;
+        document.getElementById('progressText').textContent = randomStudy ? '随机 0/0' : '0/0';
+        document.getElementById('progressBar').style.width = "0%";
+        updateProgressMode();
+        return;
+    }
+
+    // Render the current card.
+    const word = currentList[currentIndex];
+    
+    // Front face.
+    document.getElementById('cardLaoFront').textContent = word.lao;
+    
+    // Back face with the headword and translation.
+    document.getElementById('cardLaoBack').textContent = word.lao;
+    renderCardMeaning(speechText(word), word.py.split('；').join(' / '));
+    document.getElementById('cardCatTag').textContent = word.cat;
+    document.getElementById('cardCatTag').hidden = false;
+
+    // Progress bar.
+    const currentNum = studyPosition + 1;
+    const totalNum = studyTotal;
+    document.getElementById('progressText').textContent = `${randomStudy ? '随机 ' : ''}${currentNum}/${totalNum}`;
+    updateProgressMode();
+    document.getElementById('progressBar').style.width = `${(currentNum / totalNum) * 100}%`;
+
+    // Keep randomized practice separate from ordered study progress.
+    if (randomStudy) return;
+    studyPositions[currentCat] = studyPosition;
+    localStorage.setItem(studyMemoryKey, JSON.stringify(studyPositions));
+}
+
+// Mark shuffled practice so its counter is not read as ordered study progress.
+function updateProgressMode() {
+    document.querySelector('.study-top-panel').classList.toggle('is-random', randomStudy);
+    document.getElementById('progressLabel').textContent = randomStudy ? '随机练习 · 不影响顺序进度' : '当前进度';
+}
+
+function handleResult(isRemembered) {
+    const word = currentList[0];
+    if (!word) return;
+    if (!isRemembered && !reviewIds.includes(word.id)) reviewIds.push(word.id);
+    if (isRemembered && currentCat === '错题') {
+        reviewIds = reviewIds.filter(id => id !== word.id);
+        localStorage.setItem(reviewKey, JSON.stringify(reviewIds));
+        if (studyPosition >= reviewIds.length) studyPosition = 0;
+        return loadCloudCard();
+    }
+    localStorage.setItem(reviewKey, JSON.stringify(reviewIds));
+    navStep(1);
+}
+
+function navStep(step) {
+    if (!currentList.length || !studyTotal) return;
+    studyPosition = (studyPosition + step + studyTotal) % studyTotal;
+    loadCloudCard();
+}
+
+// Restart the current category from its first word, after a bilingual confirmation.
+// Only this category's position changes: other categories and the review list are kept.
+const CATEGORY_NAMES = {
+    '全部': { zh: '全部词汇', lo: 'ທັງໝົດ' },
+    '生活': { zh: '生活', lo: 'ຊີວິດປະຈຳວັນ' },
+    '工作': { zh: '工作', lo: 'ວຽກງານ' },
+    '错题': { zh: '错题本', lo: 'ຄຳທີ່ຈື່ບໍ່ໄດ້' }
+};
+
+function restartDialogText() {
+    const { zh, lo } = CATEGORY_NAMES[currentCat];
+    if (randomStudy) return [
+        `将重新打乱「${zh}」的顺序，从第 1 个词开始。顺序背诵的进度不受影响。`,
+        `ຈະສະຫຼັບລຳດັບຄຳຂອງໝວດ “${lo}” ໃໝ່ ແລະ ເລີ່ມທີ່ຄຳທີ 1. ຄວາມຄືບໜ້າຕາມລຳດັບຈະບໍ່ມີການປ່ຽນແປງ.`
+    ];
+    if (currentCat === '错题') return [
+        '错题本将回到第 1 个词。错题不会被删除，其他分类的进度也不受影响。',
+        'ລາຍການຄຳທີ່ຈື່ບໍ່ໄດ້ ຈະກັບໄປເລີ່ມທີ່ຄຳທີ 1. ຄຳທີ່ຈື່ບໍ່ໄດ້ຈະບໍ່ຖືກລຶບ ແລະ ໝວດອື່ນຈະບໍ່ມີການປ່ຽນແປງ.'
+    ];
+    return [
+        `「${zh}」的背诵进度将回到第 1 个词。其他分类的进度和错题本都不受影响。`,
+        `ຄວາມຄືບໜ້າຂອງໝວດ “${lo}” ຈະກັບໄປເລີ່ມທີ່ຄຳທີ 1. ໝວດອື່ນ ແລະ ລາຍການຄຳທີ່ຈື່ບໍ່ໄດ້ ຈະບໍ່ມີການປ່ຽນແປງ.`
+    ];
+}
+
+function openRestartDialog() {
+    if (currentList.length === 0) return;
+    const [zh, lo] = restartDialogText();
+    const dialog = document.getElementById('restartDialog');
+    if (typeof dialog.showModal !== 'function') { // Older browsers without <dialog>.
+        if (confirm(`从头开始？ເລີ່ມຕົ້ນໃໝ່ບໍ?\n\n${zh}\n\n${lo}`)) restartStudy();
+        return;
+    }
+    document.getElementById('restartTextZh').textContent = zh;
+    document.getElementById('restartTextLo').textContent = lo;
+    dialog.returnValue = '';
+    dialog.showModal();
+}
+
+function restartStudy() {
+    if (currentList.length === 0) return;
+    if (randomStudy) return refreshStudy(true); // Reshuffle and start again.
+    studyPosition = 0;
+    loadCloudCard();
+}
+
+document.getElementById('restartDialog').addEventListener('close', event => {
+    if (event.target.returnValue === 'confirm') restartStudy();
+});
+// Tapping outside the dialog cancels it.
+document.getElementById('restartDialog').addEventListener('click', event => {
+    if (event.target === event.currentTarget) event.currentTarget.close('cancel');
+});
+
+// ==========================================
+// 7. Update banner
+// ==========================================
+// Home-screen web apps have no reload button and can reopen a cached page. Check the published
+// version when the page opens or comes back to the foreground, and offer a one-tap update.
+const CURRENT_VERSION = document.querySelector('.dict-version').textContent.trim();
+const UPDATE_CHECK_INTERVAL_MS = 60000;
+let lastUpdateCheck = 0;
+
+async function checkForUpdate() {
+    if (Date.now() - lastUpdateCheck < UPDATE_CHECK_INTERVAL_MS || navigator.onLine === false) return;
+    lastUpdateCheck = Date.now();
+    try {
+        const response = await fetch('index.html?check=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) return;
+        const latest = (await response.text()).match(/class="dict-version">([^<]{1,20})</)?.[1]?.trim();
+        if (!latest || latest === CURRENT_VERSION) return;
+        const banner = document.getElementById('updateBanner');
+        banner.dataset.version = latest;
+        banner.querySelector('span').textContent = `有新版本 ${latest}，点此更新`;
+        banner.hidden = false;
+    } catch {} // Offline or blocked: keep using the current version.
+}
+
+// Load the new page under a new address so no cached copy of the old page is used.
+// Study progress and the review list are stored per site and are kept.
+function applyUpdate() {
+    const version = document.getElementById('updateBanner').dataset.version || String(Date.now());
+    location.replace(location.pathname + '?v=' + encodeURIComponent(version));
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+});
+
+// ==========================================
+// Initialize the page
+// ==========================================
+window.onload = () => {
+    initChineseSpeech();
+    renderDict();
+    checkForUpdate();
+};
+</script>
+</body>
+</html>
