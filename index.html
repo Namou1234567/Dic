@@ -312,7 +312,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="dict-version">v2.0</span></h1>
+            <h1>小词典 <span class="dict-version">v2.0.1</span></h1>
             <p>南欧江水电站学习好帮手</p>
         </header>
         <div class="dict-search" role="search">
@@ -910,6 +910,9 @@ const CLOUD_AUDIO_BASE = 'https://defeated-shrew-d8gaerkrp92dc926a.api.tcloudbas
 const CLOUD_DICTIONARY_URL = 'https://defeated-shrew-d8gaerkrp92dc926a.api.tcloudbasegateway.com/v1/rdb/rest/rpc/search_dictionary';
 const CLOUD_PAGE_ROWS = 1000;
 const SEARCH_DELAY_MS = 300; // Wait until typing pauses before searching.
+// A single pinyin letter matches hundreds of entries and is usually the start of a longer word,
+// so wait longer before downloading those results.
+const SINGLE_LETTER_DELAY_MS = 1000;
 const CLOUD_CACHE_SIZE = 100;
 const cloudCache = new Map();
 let cloudSearchRequest;
@@ -1024,7 +1027,7 @@ function renderDict(start = 0) {
         } finally {
             clearTimeout(timeout);
         }
-    }, SEARCH_DELAY_MS);
+    }, /^[a-z]$/i.test(query.trim()) ? SINGLE_LETTER_DELAY_MS : SEARCH_DELAY_MS);
 }
 
 
@@ -1152,45 +1155,121 @@ function refreshStudy(resetRandom = false) {
     loadCloudCard();
 }
 
+// Study cards arrive in batches (up to 20 in order, up to 100 for the review list) and are kept
+// for this visit, so flipping to the next card shows it at once instead of waiting for the cloud.
+const CARD_BATCH = 20;
+const REVIEW_BATCH = 100;
+const PREFETCH_AHEAD = 5;
+const cardCache = new Map();  // "mode|seed|position" and "id|<id>" -> card (null = no such card)
+const cardTotals = new Map(); // "mode|seed" -> number of cards in that study mode
+const cardPrefetches = new Map(); // "mode|seed" -> { start, done } for the batch loading in the background
+
+function cloudRowToCard(row) {
+    return { id: row.id, lao: row.word, cat: row.category, py: row.pinyin,
+        meanings: row.meaning.split('；'), laoClip: row.lao_audio, zhClip: row.zh_audio };
+}
+
+async function fetchCards(mode, seed, position, signal) {
+    if (mode === '错题') {
+        const missing = reviewIds.filter(id => !cardCache.has('id|' + id));
+        for (let i = 0; i < missing.length; i += REVIEW_BATCH) {
+            const ids = missing.slice(i, i + REVIEW_BATCH);
+            const rows = await cloudCall('dictionary_cards', { study_mode: mode, start_position: 0, card_ids: ids }, signal);
+            ids.forEach(id => cardCache.set('id|' + id, null)); // Deleted words stay "not found".
+            rows.forEach(row => cardCache.set('id|' + row.id, cloudRowToCard(row)));
+        }
+        return;
+    }
+    const rows = await cloudCall('dictionary_cards',
+        { study_mode: mode, start_position: position, take: CARD_BATCH, shuffle_seed: seed }, signal);
+    rows.forEach(row => {
+        const card = cloudRowToCard(row);
+        cardTotals.set(`${mode}|${seed}`, Number(row.total));
+        cardCache.set(`${mode}|${seed}|${Number(row.n) - 1}`, card);
+        cardCache.set('id|' + row.id, card);
+    });
+}
+
+// The cached card for studyPosition: a card, null when it does not exist, undefined when not loaded yet.
+function cachedCard() {
+    if (currentCat === '错题') {
+        studyTotal = reviewIds.length;
+        return cardCache.get('id|' + reviewIds[studyPosition]);
+    }
+    const total = cardTotals.get(`${currentCat}|${studySeed}`);
+    if (!total) return undefined;
+    studyTotal = total;
+    studyPosition %= total;
+    return cardCache.get(`${currentCat}|${studySeed}|${studyPosition}`);
+}
+
+// Load the next batch in the background while the learner is still on this one.
+function prefetchCards() {
+    if (currentCat === '错题' || !studyTotal) return;
+    const mode = currentCat, seed = studySeed, group = `${mode}|${seed}`;
+    if (cardPrefetches.has(group)) return;
+    for (let step = 1; step <= PREFETCH_AHEAD; step++) {
+        const position = (studyPosition + step) % studyTotal;
+        if (cardCache.has(`${group}|${position}`)) continue;
+        const done = fetchCards(mode, seed, position).catch(() => {})
+            .finally(() => cardPrefetches.delete(group));
+        cardPrefetches.set(group, { start: position, done });
+        return;
+    }
+}
+
+// Wait for a background batch that will bring the card at studyPosition, instead of asking again.
+async function awaitPrefetch() {
+    const pending = cardPrefetches.get(`${currentCat}|${studySeed}`);
+    if (!pending || !studyTotal) return;
+    if ((studyPosition - pending.start + studyTotal) % studyTotal < CARD_BATCH) await pending.done;
+}
+
 async function loadCloudCard() {
     studyRequest?.abort();
     const request = new AbortController();
     studyRequest = request;
-    const timeout = setTimeout(() => request.abort(), 7000);
-    currentIndex = 0;
-    currentList = [];
-    updateCardUI();
     const status = document.getElementById('cardLaoFront');
     const key = CLOUDBASE_PUBLIC_KEY;
     if (!key || (currentCat === '错题' && !reviewIds.length)) {
-        clearTimeout(timeout);
+        currentIndex = 0;
+        currentList = [];
+        updateCardUI();
         studyTotal = 0;
         if (!key) status.textContent = '云端词库尚未配置。';
         return;
     }
-    const body = { study_mode: currentCat, card_position: Math.max(0, studyPosition), shuffle_seed: studySeed };
-    if (currentCat === '错题') {
-        studyPosition %= reviewIds.length;
-        body.card_id = reviewIds[studyPosition];
-    }
-    status.textContent = '正在加载词卡…';
-    try {
-        const row = await cloudCall('dictionary_card', body, request.signal);
-        if (studyRequest !== request) return;
-        if (!row) {
-            status.textContent = '没有找到这张词卡。';
-            return;
-        }
-        studyTotal = currentCat === '错题' ? reviewIds.length : Number(row.total);
-        if (currentCat !== '错题') studyPosition = Number(row.n) - 1;
-        currentList = [{ id: row.id, lao: row.word, cat: row.category, py: row.pinyin,
-            meanings: row.meaning.split('；'), laoClip: row.lao_audio, zhClip: row.zh_audio }];
+    if (currentCat === '错题') studyPosition %= reviewIds.length;
+    let card = cachedCard();
+    if (card === undefined) {
+        currentIndex = 0;
+        currentList = [];
         updateCardUI();
-    } catch {
-        if (studyRequest === request) status.textContent = '加载失败，返回词典或重新选择分类重试。';
-    } finally {
-        clearTimeout(timeout);
+        status.textContent = '正在加载词卡…';
+        const timeout = setTimeout(() => request.abort(), 7000);
+        try {
+            await awaitPrefetch();
+            if (studyRequest !== request) return;
+            if (cachedCard() === undefined) {
+                await fetchCards(currentCat, studySeed, Math.max(0, studyPosition), request.signal);
+            }
+        } catch {
+            if (studyRequest === request) status.textContent = '加载失败，返回词典或重新选择分类重试。';
+            return;
+        } finally {
+            clearTimeout(timeout);
+        }
+        if (studyRequest !== request) return;
+        card = cachedCard();
     }
+    currentIndex = 0;
+    currentList = card ? [card] : [];
+    updateCardUI();
+    if (!card) {
+        status.textContent = '没有找到这张词卡。';
+        return;
+    }
+    prefetchCards();
 }
 
 function speakCloudCard(language) {
