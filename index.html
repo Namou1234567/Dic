@@ -188,36 +188,23 @@
 
         /* ---------- Flashcards: header, progress and categories ---------- */
         .study-top-panel {
-            margin-bottom: 10px; padding: 10px 14px;
+            margin-bottom: 12px; padding: 10px 16px 12px;
             border: 1px solid var(--line); border-radius: 24px; background: #fff;
             box-shadow: 0 4px 12px rgba(18,55,70,.06);
-        }
-        .study-header { text-align: center; margin-bottom: 6px; }
-        .study-label {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 3px 10px;
-            border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 16px; font-weight: 700;
         }
 
         .progress-track { background: #e5e5ea; height: 6px; border-radius: 999px; overflow: hidden; }
         #progressBar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #125b68, #268679); transition: width 0.4s ease; }
-        .study-progress-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; font-size: 12px; color: var(--text-sub); }
-        #progressLabel { min-width: 0; line-height: 1.3; }
-        #progressLabel .lo { font-size: 11px; }
+        .study-progress-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--text-sub); }
+        #progressLabel { min-width: 0; line-height: 1.35; }
+        #progressLabel .lo { font-size: 11.5px; }
         #progressText { color: var(--primary); }
         /* Shuffled practice uses amber so it is not mistaken for ordered progress. */
         .study-top-panel.is-random #progressBar { background: linear-gradient(90deg, #b8720f, #e0a23a); }
-        .study-top-panel.is-random #progressText, .study-top-panel.is-random #progressLabel,
-        .study-top-panel.is-random .restart-btn { color: #a1620a; }
-        .progress-right { display: flex; align-items: center; gap: 8px; flex: none; }
-        #progressText { font-size: 14px; }
-        /* Negative margins give a larger tap area without making the panel taller. */
-        .restart-btn {
-            margin: -12px -6px -12px 0; padding: 12px 6px; border: none; background: none;
-            color: var(--primary); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;
-        }
-        .restart-btn .lo { font-size: 10.5px; }
+        .study-top-panel.is-random #progressText, .study-top-panel.is-random #progressLabel { color: #a1620a; }
+        #progressText { flex: none; font-size: 20px; font-variant-numeric: tabular-nums; }
         /* Two rows: the three word lists, then shuffled practice and the review list. */
-        .cat-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; }
+        .cat-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
         .cat-scroll .cat-btn { grid-column: span 2; }
         .cat-scroll #randomStudy, .cat-scroll .cat-wrong { grid-column: span 3; }
         .cat-btn {
@@ -258,8 +245,8 @@
         /* ---------- Flashcards: the card ---------- */
         .flashcard-wrapper {
             perspective: 1000px; max-width: 430px; margin: 0 auto 8px;
-            height: 250px; height: clamp(176px, calc(100vh - 440px), 290px);
-            height: clamp(176px, calc(100svh - 440px - env(safe-area-inset-bottom)), 290px);
+            height: 250px; height: clamp(176px, calc(100vh - 430px), 360px);
+            height: clamp(176px, calc(100svh - 430px - env(safe-area-inset-bottom)), 360px);
         }
         .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; cursor: pointer; }
         /* A symmetric curve reaches 90° at exactly half the duration (0.3s), when the faces swap
@@ -282,6 +269,7 @@
         .card-back { transform: rotateY(180deg); background: #f6fcfb; }
         .word-lao-main, .word-lao-sub, .word-zh { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
         .word-lao-main { margin-bottom: 6px; color: var(--primary); font-size: clamp(1.8rem, 8vw, 2.625rem); font-weight: 800; line-height: 1.3; }
+        .medium-prompt .word-lao-main { font-size: clamp(1.5rem, 6.4vw, 2.1rem); }
         .long-prompt .word-lao-main { font-size: clamp(1.25rem, 5vw, 1.6rem); }
         .word-lao-sub { margin-bottom: 6px; color: var(--primary); font-size: 1.125rem; font-weight: 700; opacity: 0.88; }
         .word-zh { color: var(--text-main); font-size: clamp(1.35rem, 5.8vw, 1.65rem); font-weight: 700; line-height: 1.3; }
@@ -298,6 +286,7 @@
             font-size: 15px; font-weight: 700; line-height: 1.3; border-radius: 16px;
         }
         .card-front .hint-text .lo { font-size: 12px; }
+        .card-front .hint-text .lo, .card-back .hint-text .lo { margin-top: 1px; }
         #cardLaoSpeak { position: relative; z-index: 1; }
         #cardSpeak { margin-top: 5px; }
 
@@ -306,12 +295,18 @@
         .btn-know { border: 1px solid transparent; background: var(--success); color: white; }
         .btn-dont { border: 1px solid rgba(255,59,48,0.18); background: var(--card-bg); color: var(--danger); }
         .btn-normal { background: #e5e5ea; color: var(--text-main); }
-        .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+        .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
         .action-bar .btn { min-height: 52px; padding: 6px 8px; font-weight: 700; line-height: 1.25; }
         .action-bar .btn .lo { font-weight: 500; }
-        .study-previous { text-align: center; margin-top: 4px; }
-        .study-previous button { min-height: 44px; padding: 10px; border: none; background: none; color: var(--text-sub); font-size: 14px; }
-        .study-previous .lo { font-size: 13px; }
+        /* Two quiet text buttons under the answers: look back, and start over. */
+        .study-previous { display: flex; justify-content: space-between; margin-top: 4px; }
+        .study-previous button {
+            min-height: 44px; padding: 6px 10px; border: none; background: none; cursor: pointer;
+            color: var(--text-sub); font-size: 14px; line-height: 1.3;
+        }
+        .study-previous #restartStudy { color: var(--primary); font-weight: 600; text-align: right; }
+        .study-previous button:first-child { text-align: left; }
+        .study-previous .lo { font-size: 12px; font-weight: 500; }
 
         /* ---------- Small and short screens, reduced motion ---------- */
         @media (max-width: 420px) {
@@ -335,9 +330,14 @@
         }
         @media (max-height: 640px) {
             .container { padding-top: 10px; }
-            .study-header { display: none; }
-            .card-back .hint-text { display: none; }
-            .flashcard-wrapper { height: clamp(150px, calc(100svh - 390px - env(safe-area-inset-bottom)), 290px); }
+            /* Short phones: keep the word and its speak button clear of the hint. */
+            .card-face .hint-text { display: none; }
+            .card-front, .card-back { padding-top: 14px; padding-bottom: 14px; }
+            .card-back { padding-top: 34px; }
+            .cat-btn { min-height: 44px; }
+            .cat-scroll, .study-top-panel { margin-bottom: 8px; }
+            .action-bar { margin-top: 8px; }
+            .flashcard-wrapper { height: clamp(150px, calc(100svh - 400px - env(safe-area-inset-bottom)), 300px); }
         }
         @media (prefers-reduced-motion: reduce) {
             .page { animation: none; }
@@ -382,17 +382,11 @@
 
     <div id="page-study" class="page">
         <div class="study-top-panel">
-            <div class="study-header">
-                <div class="study-label">🧠 <span class="inline"><span class="zh">记忆卡片</span><span class="lo" lang="lo">ບັດຄວາມຈຳ</span></span></div>
-            </div>
-            <div class="progress-track"><div id="progressBar"></div></div>
             <div class="study-progress-label">
                 <span id="progressLabel" class="stack"><span class="zh">当前进度</span><span class="lo" lang="lo">ຄວາມຄືບໜ້າ</span></span>
-                <span class="progress-right">
-                    <strong id="progressText">0/0</strong>
-                    <button id="restartStudy" class="restart-btn" type="button" onclick="openRestartDialog()"><span class="stack"><span class="zh">↺ 从头开始</span><span class="lo" lang="lo">ເລີ່ມໃໝ່</span></span></button>
-                </span>
+                <strong id="progressText">0/0</strong>
             </div>
+            <div class="progress-track"><div id="progressBar"></div></div>
         </div>
 
         <div class="cat-scroll">
@@ -426,7 +420,8 @@
         </div>
         
         <div class="study-previous">
-            <button type="button" class="inline" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
+            <button type="button" class="stack" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
+            <button id="restartStudy" type="button" class="stack" onclick="openRestartDialog()"><span class="zh">↺ 从头开始</span><span class="lo" lang="lo">ເລີ່ມໃໝ່</span></button>
         </div>
 
         <dialog id="restartDialog" class="restart-dialog" aria-labelledby="restartTitle">
@@ -1375,7 +1370,9 @@ function updateCardUI() {
     document.getElementById('cardLaoSpeak').disabled = currentList.length === 0;
     document.getElementById('restartStudy').hidden = currentList.length === 0;
     const card = document.getElementById('mainCard');
-    card.classList.toggle('long-prompt', (wordForSpeech?.lao.length || 0) > 26);
+    const promptLength = wordForSpeech?.lao.length || 0;
+    card.classList.toggle('long-prompt', promptLength > 26);
+    card.classList.toggle('medium-prompt', promptLength > 12 && promptLength <= 26);
     setCardFlipped(card, false); // Reset the card face when changing words.
     
     // Handle an empty list.
@@ -1421,7 +1418,7 @@ function updateCardUI() {
 // Mark shuffled practice so its counter is not read as ordered study progress.
 function updateProgressMode() {
     document.querySelector('.study-top-panel').classList.toggle('is-random', randomStudy);
-    if (randomStudy) setBilingual(document.getElementById('progressLabel'), '🎲 随机练习 · 不影响顺序进度', 'ຝຶກແບບສຸ່ມ · ບໍ່ກະທົບຄວາມຄືບໜ້າ');
+    if (randomStudy) setBilingual(document.getElementById('progressLabel'), '🎲 随机练习 · 不影响进度', 'ຝຶກແບບສຸ່ມ · ບໍ່ກະທົບຄວາມຄືບໜ້າ');
     else setBilingual(document.getElementById('progressLabel'), '当前进度', 'ຄວາມຄືບໜ້າ');
 }
 
