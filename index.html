@@ -67,6 +67,7 @@
         button { font-family: inherit; }
         button:focus-visible, input:focus-visible { outline: 3px solid #268491; outline-offset: 2px; }
         .container { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
+        #page-study { max-width: 520px; margin-inline: auto; }
         .page { display: none; animation: fadeIn 0.3s ease; }
         .page.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -156,6 +157,12 @@
         .dict-result-count { margin: 0 4px 10px; font-size: 13px; color: var(--text-sub); }
         .search-box::placeholder { color: #8a9ca2; }
         .dict-empty { text-align: center; padding: 30px; color: var(--text-sub); }
+        #cloudbaseStatus {
+            margin: 0 0 12px; padding: 12px 14px; border: 1px solid #f3d19c; border-radius: 14px;
+            background: #fff8ec; color: #8a5a10; font-size: 14px; line-height: 1.45; text-align: center;
+        }
+        #cloudbaseStatus .lo { display: block; margin-top: 2px; font-size: 13px; }
+        #cloudbaseStatus:not([hidden]) ~ #dictContent .dict-empty { display: none; }
         .dict-empty .lo { font-size: 14px; }
         /* Entry: Lao headword with its category, the meanings and pinyin, then the two speak buttons. */
         .dict-item {
@@ -165,7 +172,7 @@
             box-shadow: 0 2px 5px rgba(18,55,70,.04);
         }
         .dict-item > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-        .dict-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin-bottom: 4px; }
+        .dict-head { display: flex; flex-direction: column; align-items: flex-start; row-gap: 2px; margin-bottom: 6px; }
         .dict-lao { font-size: 1.45rem; line-height: 1.4; font-weight: 700; color: var(--primary); }
         .dict-category { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
         .dict-category .lo { font-size: 11px; }
