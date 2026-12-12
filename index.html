@@ -273,7 +273,7 @@
         /* Hide the inactive face to prevent mirrored controls during flips. */
         .flashcard.animated-flip .card-face { transition: visibility 0s 0.3s; }
         .flashcard:not(.flipped) .card-back, .flashcard.flipped .card-front { visibility: hidden; pointer-events: none; }
-        .card-front { padding-top: 16px; padding-bottom: 62px; background: linear-gradient(155deg, #ffffff, #f0f8f6); }
+        .card-front { padding: 40px 20px 62px; background: linear-gradient(155deg, #ffffff, #f0f8f6); }
         .card-back { padding-top: 38px; padding-bottom: 46px; }
         .card-back { transform: rotateY(180deg); background: #f6fcfb; }
         .word-lao-main, .word-lao-sub, .word-zh { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
@@ -296,10 +296,14 @@
         }
         .card-front .hint-text .lo { font-size: 12px; }
         .card-front .hint-text .lo, .card-back .hint-text .lo { margin-top: 1px; }
-        /* Card speak buttons are icon-only circles; the aria-label names the language. */
-        #cardLaoSpeak, #cardSpeak { width: 52px; height: 52px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; font-size: 22px; }
-        #cardLaoSpeak { position: relative; z-index: 1; }
-        #cardSpeak { margin-top: 6px; }
+        /* Card speak buttons are icon-only circles in the same top-right corner on both faces
+           (front reads Lao, back reads Chinese); the aria-label names the language. */
+        #cardLaoSpeak, #cardSpeak {
+            position: absolute; top: 10px; right: 10px; z-index: 1;
+            width: 46px; height: 46px; min-width: 0; min-height: 0; padding: 0;
+            border-radius: 50%; justify-content: center; font-size: 20px;
+            box-shadow: 0 2px 6px rgba(18,55,70,.08);
+        }
 
         /* ---------- Flashcards: answer buttons ---------- */
         .btn { min-height: 52px; border-radius: 18px; padding: 14px; font-size: 15px; }
@@ -344,7 +348,8 @@
             /* Short phones: keep the word and its speak button clear of the hint. */
             .card-face .hint-text { display: none; }
             .card-front, .card-back { padding-top: 14px; padding-bottom: 14px; }
-            .card-back { padding-top: 34px; }
+            .card-front { padding-inline: 58px; }
+            .card-back { padding-top: 40px; }
             .cat-btn { min-height: 44px; }
             .cat-scroll, .study-top-panel { margin-bottom: 8px; }
             .action-bar { margin-top: 8px; }
