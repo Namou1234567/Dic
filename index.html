@@ -119,17 +119,18 @@
 
         /* ---------- Dictionary ---------- */
         .dict-header {
-            margin-bottom: 16px; padding: 26px 24px 28px; border-radius: 22px; color: #fff;
+            margin-bottom: 16px; padding: 18px 22px 18px; border-radius: 22px; color: #fff;
             background: #123b51;
             background: radial-gradient(ellipse at right top, #237a81, transparent 72%), linear-gradient(145deg, #102e47, #164e60);
             box-shadow: 0 8px 20px rgba(19,59,78,.14);
         }
-        .dict-header h1 { font-size: 2.5rem; line-height: 1.14; letter-spacing: .04em; margin: 0; }
-        .dict-header .title-lo { margin: 4px 0 12px; font-size: 1.25rem; font-weight: 700; letter-spacing: 0; color: #fff; opacity: .92; }
-        .dict-header .tagline { display: grid; gap: 1px; padding-top: 10px; border-top: 1px solid rgba(213,237,240,.25); }
-        .dict-version { margin-inline-start: .45rem; font-size: .75rem; font-weight: 600; letter-spacing: .03em; color: #d5edf0; white-space: nowrap; }
-        .dict-header p { font-size: .9375rem; color: #d5edf0; letter-spacing: .06em; margin: 0; }
-        .dict-header p[lang="lo"] { font-size: .875rem; letter-spacing: 0; opacity: .9; }
+        /* Title row: 小词典, its Lao name, and the version at the right. Same height as the old header. */
+        .dict-header h1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; font-size: 2.125rem; line-height: 1.15; letter-spacing: .04em; margin: 0 0 6px; }
+        .dict-header .title-lo { font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; opacity: .92; }
+        .dict-header .tagline { display: grid; }
+        .dict-version { margin-inline-start: auto; font-size: .75rem; font-weight: 600; letter-spacing: .03em; color: #d5edf0; white-space: nowrap; }
+        .dict-header p { font-size: .875rem; line-height: 1.4; color: #d5edf0; letter-spacing: .06em; margin: 0; }
+        .dict-header p[lang="lo"] { font-size: .8125rem; line-height: 1.5; letter-spacing: 0; opacity: .9; }
         /* Search stays at the top while scrolling the dictionary. The negative offset lets the title
            row (12px padding + 24px line) slide above the screen so only the input box stays visible. */
         .dict-search {
@@ -319,7 +320,11 @@
         }
         @media (max-width: 360px) {
             .container { padding: 14px 10px; }
-            .dict-header { padding: 22px 18px; }
+            .dict-header { padding: 14px 16px; }
+            .dict-header h1 { font-size: 1.75rem; column-gap: 8px; margin-bottom: 4px; }
+            .dict-header .title-lo { font-size: .9375rem; }
+            .dict-header p { font-size: .8125rem; letter-spacing: .02em; }
+            .dict-header p[lang="lo"] { font-size: .75rem; }
             .dict-item { gap: 8px; padding: 11px; }
             .dict-actions { gap: 4px; }
         }
@@ -352,8 +357,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="dict-version">v2.1</span></h1>
-            <div class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</div>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.1</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
