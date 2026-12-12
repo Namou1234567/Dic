@@ -296,8 +296,10 @@
         }
         .card-front .hint-text .lo { font-size: 12px; }
         .card-front .hint-text .lo, .card-back .hint-text .lo { margin-top: 1px; }
+        /* Card speak buttons are icon-only circles; the aria-label names the language. */
+        #cardLaoSpeak, #cardSpeak { width: 52px; height: 52px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; font-size: 22px; }
         #cardLaoSpeak { position: relative; z-index: 1; }
-        #cardSpeak { margin-top: 5px; }
+        #cardSpeak { margin-top: 6px; }
 
         /* ---------- Flashcards: answer buttons ---------- */
         .btn { min-height: 52px; border-radius: 18px; padding: 14px; font-size: 15px; }
@@ -413,14 +415,14 @@
             <div id="mainCard" class="flashcard" onclick="stopChineseSpeech(); setCardFlipped(this, !this.classList.contains('flipped'), true)">
                 <div class="card-front card-face">
                     <div id="cardLaoFront" class="word-lao-main">ສະບາຍດີ</div>
-                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('lao')" aria-label="朗读老挝语 · ອ່ານພາສາລາວ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span class="stack"><span class="zh">老挝语</span><span class="lo" lang="lo">ພາສາລາວ</span></span></button>
+                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('lao')" aria-label="朗读老挝语 · ອ່ານພາສາລາວ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg></button>
                     <div class="hint-text stack"><span class="zh">点击卡片翻看答案</span><span class="lo" lang="lo">ແຕະບັດເພື່ອເບິ່ງຄຳຕອບ</span></div>
                 </div>
                 <div class="card-back card-face" inert>
                     <div id="cardCatTag" class="cat-badge inline"></div>
                     <div id="cardLaoBack" class="word-lao-sub">ສະບາຍດີ</div>
                     <ruby id="cardZhPy" class="word-zh">你好<rt>nǐ hǎo</rt></ruby>
-                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('zh')" aria-label="朗读中文 · ອ່ານພາສາຈີນ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span class="stack"><span class="zh">中文</span><span class="lo" lang="lo">ພາສາຈີນ</span></span></button>
+                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('zh')" aria-label="朗读中文 · ອ່ານພາສາຈີນ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg></button>
                     <div class="hint-text stack"><span class="zh">如果没记住，请点击“不认识”</span><span class="lo" lang="lo">ຖ້າຈື່ບໍ່ໄດ້, ກົດ “ບໍ່ຮູ້ຈັກ”</span></div>
                 </div>
             </div>
