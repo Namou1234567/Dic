@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>小词典 · 南欧江水电站学习好帮手</title>
+    <title>小词典 · ວັດຈະນານຸກົມນ້ອຍ</title>
     <!-- Home-screen name and icons -->
     <meta name="apple-mobile-web-app-title" content="小词典">
     <meta name="application-name" content="小词典">
     <meta name="theme-color" content="#123b51">
+    <meta name="description" content="南欧江水电站学习好帮手 · ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -56,6 +57,13 @@
             font-family: "Phetsarath OT", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
         [hidden] { display: none !important; }
+        /* Bilingual labels: Chinese first, Lao after it. .stack puts the Lao on its own line,
+           .inline keeps both on one line with a dot between them. */
+        .lo { font-weight: 500; line-height: 1.5; }
+        .stack > .zh, .stack > .lo { display: block; }
+        .stack > .lo { margin-top: 1px; font-size: .78em; opacity: .9; }
+        .inline > .lo { font-size: .92em; }
+        .inline > .lo::before { content: "·"; margin: 0 .4em; opacity: .55; }
         button { font-family: inherit; }
         button:focus-visible, input:focus-visible { outline: 3px solid #268491; outline-offset: 2px; }
         .container { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
@@ -71,22 +79,26 @@
             background: #fff; border-top: 1px solid var(--line);
         }
         .tab-item {
-            flex: 1; max-width: 220px; min-height: 52px; margin: 0 4px; padding: 6px 8px;
+            flex: 1; max-width: 220px; min-height: 56px; margin: 0 4px; padding: 5px 8px;
             border: none; border-radius: 12px; background: none;
             color: var(--text-sub); font-size: 13px; text-align: center; cursor: pointer; transition: color 0.2s;
         }
         .tab-item.active { background: var(--tint); color: var(--primary); font-weight: 700; }
-        .tab-item i { display: block; font-size: 19px; margin-bottom: 2px; font-style: normal; }
+        .tab-item i { display: block; font-size: 19px; margin-bottom: 1px; font-style: normal; }
+        .tab-item .lo { font-size: 11px; font-weight: 500; }
 
         /* ---------- Update banner and speech messages ---------- */
         .update-banner {
             position: fixed; top: calc(36px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
             z-index: 1200; max-width: calc(100% - 32px); min-height: 44px; padding: 10px 18px;
             border: 0; border-radius: 999px; background: #f4b740; color: #2b1d00;
-            font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 22px rgba(18,59,81,.3); cursor: pointer;
+            border-radius: 18px; font-size: 15px; font-weight: 700; text-align: center; box-shadow: 0 8px 22px rgba(18,59,81,.3); cursor: pointer;
+            width: max-content;
         }
+        .update-banner .zh { white-space: nowrap; }
         .speech-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-        .speech-notice { position: fixed; left: 16px; right: 16px; bottom: 90px; z-index: 1100; max-width: 560px; margin: auto; padding: 12px 16px; border-radius: 12px; background: #333; color: #fff; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 20px #0002; }
+        .speech-notice .lo { display: block; margin-top: 2px; font-size: 13px; opacity: .85; }
+        .speech-notice { position: fixed; left: 16px; right: 16px; bottom: 96px; z-index: 1100; max-width: 560px; margin: auto; padding: 12px 16px; border-radius: 12px; background: #333; color: #fff; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 20px #0002; }
 
         /* ---------- Pronunciation buttons ---------- */
         .speak-btn {
@@ -102,6 +114,8 @@
         .speak-btn:active, .speak-btn.is-pressed { background: #176858; border-color: #176858; color: #fff; }
         .lao-speak-btn:active, .lao-speak-btn.is-pressed { background: #244c71; border-color: #244c71; color: #fff; }
         .speak-icon { width: 1.15em; height: 1.15em; flex: none; }
+        .speak-btn .stack { text-align: start; line-height: 1.15; }
+        .speak-btn .stack > .lo { font-size: 11px; font-weight: 500; line-height: 1.45; }
 
         /* ---------- Dictionary ---------- */
         .dict-header {
@@ -110,9 +124,12 @@
             background: radial-gradient(ellipse at right top, #237a81, transparent 72%), linear-gradient(145deg, #102e47, #164e60);
             box-shadow: 0 8px 20px rgba(19,59,78,.14);
         }
-        .dict-header h1 { font-size: 2.5rem; line-height: 1.14; letter-spacing: .04em; margin: 0 0 8px; }
+        .dict-header h1 { font-size: 2.5rem; line-height: 1.14; letter-spacing: .04em; margin: 0; }
+        .dict-header .title-lo { margin: 4px 0 12px; font-size: 1.25rem; font-weight: 700; letter-spacing: 0; color: #fff; opacity: .92; }
+        .dict-header .tagline { display: grid; gap: 1px; padding-top: 10px; border-top: 1px solid rgba(213,237,240,.25); }
         .dict-version { margin-inline-start: .45rem; font-size: .75rem; font-weight: 600; letter-spacing: .03em; color: #d5edf0; white-space: nowrap; }
         .dict-header p { font-size: .9375rem; color: #d5edf0; letter-spacing: .06em; margin: 0; }
+        .dict-header p[lang="lo"] { font-size: .875rem; letter-spacing: 0; opacity: .9; }
         /* Search stays at the top while scrolling the dictionary. The negative offset lets the title
            row (12px padding + 24px line) slide above the screen so only the input box stays visible. */
         .dict-search {
@@ -136,7 +153,9 @@
         }
         .search-clear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
         .dict-result-count { margin: 0 4px 10px; font-size: 13px; color: var(--text-sub); }
+        .search-box::placeholder { color: #8a9ca2; }
         .dict-empty { text-align: center; padding: 30px; color: var(--text-sub); }
+        .dict-empty .lo { font-size: 14px; }
         /* Entry: Lao headword with its category, the meanings and pinyin, then the two speak buttons. */
         .dict-item {
             display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
@@ -147,7 +166,8 @@
         .dict-item > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
         .dict-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin-bottom: 4px; }
         .dict-lao { font-size: 1.45rem; line-height: 1.4; font-weight: 700; color: var(--primary); }
-        .dict-category { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+        .dict-category { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+        .dict-category .lo { font-size: 11px; }
         .dict-category.cat-work { background: #e8f0fb; color: #2b5f9e; }
         .dict-category.cat-life { background: #e7f5ec; color: #2c7a4b; }
         .dict-meanings { display: grid; gap: 2px; }
@@ -156,13 +176,14 @@
         .dict-py { font-size: 15px; color: var(--text-sub); }
         .matched-meaning { background: #ffedab; color: #25343b; border-radius: 3px; }
         .dict-actions { display: flex; flex-direction: column; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 8px; max-width: 50%; }
-        .dict-actions .speak-btn { width: 84px; min-width: 0; min-height: 40px; padding: 5px 8px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+        .dict-actions .speak-btn { width: 96px; min-width: 0; min-height: 44px; padding: 4px 8px; justify-content: flex-start; border-radius: 10px; font-size: 13px; white-space: nowrap; }
         .dict-more { display: grid; justify-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--text-sub); }
         .dict-more button {
             min-height: 44px; padding: 8px 20px; border-radius: 12px;
             border: 1px solid #9bc7c4; background: #fff;
             color: var(--primary); font-size: 15px; font-weight: 700; cursor: pointer;
         }
+        .dict-more #dictCount { text-align: center; line-height: 1.5; }
 
         /* ---------- Flashcards: header, progress and categories ---------- */
         .study-top-panel {
@@ -175,29 +196,38 @@
             display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 3px 10px;
             border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 16px; font-weight: 700;
         }
-        .study-header small { display: block; margin-top: 4px; color: var(--text-sub); font-size: 12px; }
+
         .progress-track { background: #e5e5ea; height: 6px; border-radius: 999px; overflow: hidden; }
         #progressBar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #125b68, #268679); transition: width 0.4s ease; }
-        .study-progress-label { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; font-size: 12px; color: var(--text-sub); }
+        .study-progress-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; font-size: 12px; color: var(--text-sub); }
+        #progressLabel { min-width: 0; line-height: 1.3; }
+        #progressLabel .lo { font-size: 11px; }
         #progressText { color: var(--primary); }
         /* Shuffled practice uses amber so it is not mistaken for ordered progress. */
         .study-top-panel.is-random #progressBar { background: linear-gradient(90deg, #b8720f, #e0a23a); }
         .study-top-panel.is-random #progressText, .study-top-panel.is-random #progressLabel,
         .study-top-panel.is-random .restart-btn { color: #a1620a; }
-        .progress-right { display: flex; align-items: center; gap: 8px; }
+        .progress-right { display: flex; align-items: center; gap: 8px; flex: none; }
+        #progressText { font-size: 14px; }
         /* Negative margins give a larger tap area without making the panel taller. */
         .restart-btn {
             margin: -12px -6px -12px 0; padding: 12px 6px; border: none; background: none;
-            color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer;
+            color: var(--primary); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;
         }
-        .cat-scroll { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
-        .cat-scroll::-webkit-scrollbar { display: none; }
+        .restart-btn .lo { font-size: 10.5px; }
+        /* Two rows: the three word lists, then shuffled practice and the review list. */
+        .cat-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; }
+        .cat-scroll .cat-btn { grid-column: span 2; }
+        .cat-scroll #randomStudy, .cat-scroll .cat-wrong { grid-column: span 3; }
         .cat-btn {
-            flex-shrink: 0; min-height: 44px; padding: 5px 9px;
-            border: 1px solid var(--line); border-radius: 20px; background: var(--card-bg);
-            color: var(--text-sub); font-size: 13px; white-space: nowrap; cursor: pointer; transition: 0.2s ease;
+            min-width: 0; min-height: 48px; padding: 4px 6px;
+            border: 1px solid var(--line); border-radius: 16px; background: var(--card-bg);
+            color: var(--text-sub); font-size: 13.5px; line-height: 1.2; cursor: pointer; transition: 0.2s ease;
         }
-        .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 500; }
+        .cat-btn .zh { white-space: nowrap; }
+        .cat-btn .lo { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+        #randomStudy.active { background: #b8720f; border-color: #b8720f; }
         .cat-btn.cat-wrong { color: var(--danger); border-color: #ffcccb; }
         .cat-btn.cat-wrong.active { background: var(--danger); border-color: var(--danger); color: #fff; }
         /* A white disc keeps the red flag visible on the red selected button. */
@@ -227,8 +257,8 @@
         /* ---------- Flashcards: the card ---------- */
         .flashcard-wrapper {
             perspective: 1000px; max-width: 430px; margin: 0 auto 8px;
-            height: 260px; height: clamp(176px, calc(100vh - 340px), 290px);
-            height: clamp(176px, calc(100svh - 340px - env(safe-area-inset-bottom)), 290px);
+            height: 250px; height: clamp(176px, calc(100vh - 440px), 290px);
+            height: clamp(176px, calc(100svh - 440px - env(safe-area-inset-bottom)), 290px);
         }
         .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; cursor: pointer; }
         /* A symmetric curve reaches 90° at exactly half the duration (0.3s), when the faces swap
@@ -246,7 +276,8 @@
         /* Hide the inactive face to prevent mirrored controls during flips. */
         .flashcard.animated-flip .card-face { transition: visibility 0s 0.3s; }
         .flashcard:not(.flipped) .card-back, .flashcard.flipped .card-front { visibility: hidden; pointer-events: none; }
-        .card-front { padding-top: 16px; padding-bottom: 50px; background: linear-gradient(155deg, #ffffff, #f0f8f6); }
+        .card-front { padding-top: 16px; padding-bottom: 62px; background: linear-gradient(155deg, #ffffff, #f0f8f6); }
+        .card-back { padding-top: 38px; padding-bottom: 46px; }
         .card-back { transform: rotateY(180deg); background: #f6fcfb; }
         .word-lao-main, .word-lao-sub, .word-zh { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
         .word-lao-main { margin-bottom: 6px; color: var(--primary); font-size: clamp(1.8rem, 8vw, 2.625rem); font-weight: 800; line-height: 1.3; }
@@ -255,13 +286,17 @@
         .word-zh { color: var(--text-main); font-size: clamp(1.35rem, 5.8vw, 1.65rem); font-weight: 700; line-height: 1.3; }
         rt { font-size: 14px; color: var(--text-sub); }
         .cat-badge { position: absolute; top: 7px; left: 9px; padding: 3px 8px; border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 12px; font-weight: 600; }
-        .hint-text { position: absolute; bottom: 8px; left: 12px; right: 12px; text-align: center; font-size: 13px; color: var(--text-sub); }
+        .cat-badge .lo { font-size: 11px; }
+        .word-lao-main .zh { display: block; font-size: .6em; color: var(--text-sub); }
+        .hint-text { position: absolute; bottom: 8px; left: 12px; right: 12px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--text-sub); }
+        .hint-text .lo { font-size: 11.5px; }
         .card-front .hint-text {
             left: 50%; right: auto; transform: translateX(-50%);
             width: max-content; max-width: calc(100% - 24px); padding: 4px 14px;
             border-radius: 999px; background: #e3f1ee; color: #23584f;
-            font-size: 16px; font-weight: 700; line-height: 1.35;
+            font-size: 15px; font-weight: 700; line-height: 1.3; border-radius: 16px;
         }
+        .card-front .hint-text .lo { font-size: 12px; }
         #cardLaoSpeak { position: relative; z-index: 1; }
         #cardSpeak { margin-top: 5px; }
 
@@ -271,14 +306,16 @@
         .btn-dont { border: 1px solid rgba(255,59,48,0.18); background: var(--card-bg); color: var(--danger); }
         .btn-normal { background: #e5e5ea; color: var(--text-main); }
         .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
-        .action-bar .btn { min-height: 44px; padding: 8px; }
+        .action-bar .btn { min-height: 52px; padding: 6px 8px; font-weight: 700; line-height: 1.25; }
+        .action-bar .btn .lo { font-weight: 500; }
         .study-previous { text-align: center; margin-top: 4px; }
         .study-previous button { min-height: 44px; padding: 10px; border: none; background: none; color: var(--text-sub); font-size: 14px; }
+        .study-previous .lo { font-size: 13px; }
 
         /* ---------- Small and short screens, reduced motion ---------- */
         @media (max-width: 420px) {
-            .cat-scroll { gap: 3px; }
-            .cat-btn { padding-inline: 4px; font-size: 12px; }
+            .cat-scroll { gap: 5px; }
+            .cat-btn { padding-inline: 3px; font-size: 13px; }
         }
         @media (max-width: 360px) {
             .container { padding: 14px 10px; }
@@ -287,12 +324,15 @@
             .dict-actions { gap: 4px; }
         }
         @media (max-width: 320px) {
-            .cat-scroll { gap: 2px; }
-            .cat-btn { padding-inline: 1px; font-size: 11px; }
+            .cat-scroll { gap: 3px; }
+            .cat-btn { padding-inline: 1px; font-size: 12px; }
+            .dict-actions .speak-btn { width: 88px; }
         }
         @media (max-height: 640px) {
             .container { padding-top: 10px; }
-            .study-header small { display: none; }
+            .study-header { display: none; }
+            .card-back .hint-text { display: none; }
+            .flashcard-wrapper { height: clamp(150px, calc(100svh - 390px - env(safe-area-inset-bottom)), 290px); }
         }
         @media (prefers-reduced-motion: reduce) {
             .page { animation: none; }
@@ -305,29 +345,33 @@
 <svg hidden>
     <symbol id="icon-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </svg>
-<button id="updateBanner" class="update-banner" type="button" onclick="applyUpdate()" hidden><span></span></button>
+<button id="updateBanner" class="update-banner" type="button" onclick="applyUpdate()" hidden><span class="stack"></span></button>
 
 <div id="speechNotice" class="speech-notice" role="alert" hidden></div>
 <div class="container">
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="dict-version">v2.0.2</span></h1>
-            <p>南欧江水电站学习好帮手</p>
+            <h1>小词典 <span class="dict-version">v2.1</span></h1>
+            <div class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</div>
+            <div class="tagline">
+                <p>南欧江水电站学习好帮手</p>
+                <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
+            </div>
         </header>
         <div class="dict-search" role="search">
             <label for="searchInput"><span aria-hidden="true">🔍</span> 查词 · <span lang="lo">ຄົ້ນຫາຄຳສັບ</span></label>
             <div class="search-field">
-                <input type="text" id="searchInput" aria-label="查词 · ຄົ້ນຫາຄຳສັບ：搜索老挝语、中文或拼音" class="search-box"
-                    placeholder="输入老挝语、中文或拼音" oninput="resetDictionaryBrowse()">
-                <button id="searchClear" class="search-clear" type="button" aria-label="清空搜索" onclick="clearSearch()" hidden>×</button>
+                <input type="text" id="searchInput" aria-label="查词 · ຄົ້ນຫາຄຳສັບ：老挝语、中文或拼音 · ພາສາລາວ, ພາສາຈີນ ຫຼື ພິນອິນ" class="search-box"
+                    placeholder="老挝语 / 中文 / 拼音 · ລາວ / ຈີນ / ພິນອິນ" oninput="resetDictionaryBrowse()">
+                <button id="searchClear" class="search-clear" type="button" aria-label="清空搜索 · ລຶບຄຳຄົ້ນຫາ" onclick="clearSearch()" hidden>×</button>
             </div>
         </div>
         <p id="cloudbaseStatus" class="dict-result-count" role="status" hidden></p>
         <p id="dictResultCount" class="dict-result-count" role="status" hidden></p>
         <div id="dictContent"></div>
         <div id="dictMore" class="dict-more" hidden>
-            <button id="dictMoreButton" type="button" onclick="showMoreDictionaryWords()" aria-controls="dictContent">显示更多</button>
+            <button id="dictMoreButton" type="button" onclick="showMoreDictionaryWords()" aria-controls="dictContent" class="stack"><span class="zh">显示更多</span><span class="lo" lang="lo">ສະແດງເພີ່ມ</span></button>
             <span id="dictCount" role="status"></span>
         </div>
     </div>
@@ -335,51 +379,50 @@
     <div id="page-study" class="page">
         <div class="study-top-panel">
             <div class="study-header">
-                <div class="study-label">🧠 记忆卡片</div>
-                <small>轻触卡片翻转，配合分类更好记。</small>
+                <div class="study-label">🧠 <span class="inline"><span class="zh">记忆卡片</span><span class="lo" lang="lo">ບັດຄວາມຈຳ</span></span></div>
             </div>
             <div class="progress-track"><div id="progressBar"></div></div>
             <div class="study-progress-label">
-                <span id="progressLabel">当前进度</span>
+                <span id="progressLabel" class="stack"><span class="zh">当前进度</span><span class="lo" lang="lo">ຄວາມຄືບໜ້າ</span></span>
                 <span class="progress-right">
                     <strong id="progressText">0/0</strong>
-                    <button id="restartStudy" class="restart-btn" type="button" onclick="openRestartDialog()">↺ 从头开始</button>
+                    <button id="restartStudy" class="restart-btn" type="button" onclick="openRestartDialog()"><span class="stack"><span class="zh">↺ 从头开始</span><span class="lo" lang="lo">ເລີ່ມໃໝ່</span></span></button>
                 </span>
             </div>
         </div>
 
         <div class="cat-scroll">
-            <button class="cat-btn active" onclick="setCat('全部', this)">全部词汇</button>
-            <button class="cat-btn" onclick="setCat('生活', this)">🏠 生活</button>
-            <button class="cat-btn" onclick="setCat('工作', this)">💼 工作</button>
-            <button id="randomStudy" class="cat-btn" type="button" aria-pressed="false" onclick="toggleRandomStudy(this)"><span aria-hidden="true">🎲</span> 随机</button>
-            <button class="cat-btn cat-wrong" onclick="setCat('错题', this)"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</button>
+            <button class="cat-btn stack active" onclick="setCat('全部', this)"><span class="zh">📚 全部词汇</span><span class="lo" lang="lo">ທັງໝົດ</span></button>
+            <button class="cat-btn stack" onclick="setCat('生活', this)"><span class="zh">🏠 生活</span><span class="lo" lang="lo">ຊີວິດປະຈຳວັນ</span></button>
+            <button class="cat-btn stack" onclick="setCat('工作', this)"><span class="zh">💼 工作</span><span class="lo" lang="lo">ວຽກງານ</span></button>
+            <button id="randomStudy" class="cat-btn stack" type="button" aria-pressed="false" onclick="toggleRandomStudy(this)"><span class="zh"><span aria-hidden="true">🎲</span> 随机顺序</span><span class="lo" lang="lo">ສຸ່ມລຳດັບ</span></button>
+            <button class="cat-btn cat-wrong stack" onclick="setCat('错题', this)"><span class="zh"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</span><span class="lo" lang="lo">ຄຳທີ່ຈື່ບໍ່ໄດ້</span></button>
         </div>
 
         <div class="flashcard-wrapper">
             <div id="mainCard" class="flashcard" onclick="stopChineseSpeech(); setCardFlipped(this, !this.classList.contains('flipped'), true)">
                 <div class="card-front card-face">
                     <div id="cardLaoFront" class="word-lao-main">ສະບາຍດີ</div>
-                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('lao')" aria-label="朗读当前老挝语词条"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span>老挝语</span></button>
-                    <div class="hint-text">点击卡片翻看答案</div>
+                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('lao')" aria-label="朗读老挝语 · ອ່ານພາສາລາວ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span class="stack"><span class="zh">老挝语</span><span class="lo" lang="lo">ພາສາລາວ</span></span></button>
+                    <div class="hint-text stack"><span class="zh">点击卡片翻看答案</span><span class="lo" lang="lo">ແຕະບັດເພື່ອເບິ່ງຄຳຕອບ</span></div>
                 </div>
                 <div class="card-back card-face" inert>
-                    <div id="cardCatTag" class="cat-badge">分类</div>
+                    <div id="cardCatTag" class="cat-badge inline"></div>
                     <div id="cardLaoBack" class="word-lao-sub">ສະບາຍດີ</div>
                     <ruby id="cardZhPy" class="word-zh">你好<rt>nǐ hǎo</rt></ruby>
-                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('zh')" aria-label="朗读当前词语的中文意思"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span>中文</span></button>
-                    <div class="hint-text">如果没记住，请点击“不认识”</div>
+                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('zh')" aria-label="朗读中文 · ອ່ານພາສາຈີນ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg><span class="stack"><span class="zh">中文</span><span class="lo" lang="lo">ພາສາຈີນ</span></span></button>
+                    <div class="hint-text stack"><span class="zh">如果没记住，请点击“不认识”</span><span class="lo" lang="lo">ຖ້າຈື່ບໍ່ໄດ້, ກົດ “ບໍ່ຮູ້ຈັກ”</span></div>
                 </div>
             </div>
         </div>
 
         <div class="action-bar">
-            <button class="btn btn-dont" onclick="handleResult(false)">❌ 不认识</button>
-            <button class="btn btn-know" onclick="handleResult(true)">✅ 记住了</button>
+            <button class="btn btn-dont stack" onclick="handleResult(false)"><span class="zh">❌ 不认识</span><span class="lo" lang="lo">ບໍ່ຮູ້ຈັກ</span></button>
+            <button class="btn btn-know stack" onclick="handleResult(true)"><span class="zh">✅ 记住了</span><span class="lo" lang="lo">ຈື່ໄດ້ແລ້ວ</span></button>
         </div>
         
         <div class="study-previous">
-            <button type="button" onclick="navStep(-1)">← 偷看上一个</button>
+            <button type="button" class="inline" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
         </div>
 
         <dialog id="restartDialog" class="restart-dialog" aria-labelledby="restartTitle">
@@ -398,8 +441,8 @@
 </div>
 
 <nav class="tab-bar">
-    <button class="tab-item active" onclick="navTo('dict', this)"><i>📖</i>词典</button>
-    <button class="tab-item" onclick="navTo('study', this)"><i>🧠</i>背诵</button>
+    <button class="tab-item stack active" onclick="navTo('dict', this)"><i>📖</i><span class="zh">词典</span><span class="lo" lang="lo">ວັດຈະນານຸກົມ</span></button>
+    <button class="tab-item stack" onclick="navTo('study', this)"><i>🧠</i><span class="zh">背诵</span><span class="lo" lang="lo">ທ່ອງຈຳ</span></button>
 </nav>
 
 <script>
@@ -416,9 +459,22 @@ let speechNoticeTimer = null;
 let activeUtterance = null; // Keep a reference and ignore delayed callbacks from canceled speech.
 
 // Public entries use hosted audio and require no Chinese TTS installation.
-function showSpeechNotice(message) {
+// Put a Chinese text and its Lao translation into an element (Lao in its own span, lang="lo").
+function setBilingual(element, zh, lo) {
+    const zhPart = document.createElement('span');
+    zhPart.className = 'zh';
+    zhPart.textContent = zh;
+    const loPart = document.createElement('span');
+    loPart.className = 'lo';
+    loPart.lang = 'lo';
+    loPart.textContent = lo;
+    element.replaceChildren(zhPart, loPart);
+}
+
+// Messages are [Chinese, Lao] pairs.
+function showSpeechNotice([zh, lo]) {
     const notice = document.getElementById('speechNotice');
-    notice.textContent = message;
+    setBilingual(notice, zh, lo);
     notice.hidden = false;
     clearTimeout(speechNoticeTimer);
     speechNoticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
@@ -518,7 +574,7 @@ async function playBufferedClip(text, clip, AudioContext) {
     playback.timer = setTimeout(() => {
         if (bufferedClip !== playback) return;
         stopBufferedClip();
-        showSpeechNotice('音频加载超时，请检查网络后重试。');
+        showSpeechNotice(['音频加载超时，请检查网络后重试。', 'ໂຫຼດສຽງນານເກີນໄປ, ກະລຸນາກວດເບິ່ງອິນເຕີເນັດແລ້ວລອງໃໝ່.']);
     }, 15000);
     try {
         // Create or replace the context and call resume() synchronously in the tap.
@@ -531,7 +587,7 @@ async function playBufferedClip(text, clip, AudioContext) {
         if (!running || context.state !== 'running') {
             bufferedContextStalled = true;
             stopBufferedClip();
-            showSpeechNotice('声音暂时没有反应，请再点一次朗读按钮。');
+            showSpeechNotice(['声音暂时没有反应，请再点一次朗读按钮。', 'ຍັງບໍ່ມີສຽງ, ກະລຸນາກົດປຸ່ມອ່ານອີກຄັ້ງ.']);
             return;
         }
         context.namouWasRunning = true;
@@ -543,12 +599,12 @@ async function playBufferedClip(text, clip, AudioContext) {
         source.onended = () => {
             if (bufferedClip !== playback) return;
             bufferedClip = null;
-            setSpeechStatus('朗读结束，可点击再次播放。');
+            setSpeechStatus('朗读结束，可点击再次播放。 ອ່ານຈົບແລ້ວ, ກົດເພື່ອຟັງອີກຄັ້ງ.');
         };
         source.start(0, clip.start, clip.end - clip.start);
         playback.source = source;
         clearTimeout(playback.timer);
-        setSpeechStatus('正在朗读：' + text);
+        setSpeechStatus('正在朗读 ກຳລັງອ່ານ: ' + text);
         // A silent context keeps its clock still. Check that audio time advances (every clip
         // is longer than this check); otherwise replace the context on the next tap.
         const startedAt = context.currentTime;
@@ -556,12 +612,12 @@ async function playBufferedClip(text, clip, AudioContext) {
             if (bufferedClip !== playback || context.currentTime > startedAt + 0.05) return;
             bufferedContextStalled = true;
             stopBufferedClip();
-            showSpeechNotice('声音暂时没有反应，请再点一次朗读按钮。');
+            showSpeechNotice(['声音暂时没有反应，请再点一次朗读按钮。', 'ຍັງບໍ່ມີສຽງ, ກະລຸນາກົດປຸ່ມອ່ານອີກຄັ້ງ.']);
         }, SILENT_CHECK_MS);
     } catch (error) {
         if (bufferedClip !== playback) return;
         stopBufferedClip();
-        showSpeechNotice('音频播放失败，请检查网络后点击重试。');
+        showSpeechNotice(['音频播放失败，请检查网络后点击重试。', 'ຫຼິ້ນສຽງບໍ່ສຳເລັດ, ກະລຸນາກວດເບິ່ງອິນເຕີເນັດແລ້ວກົດລອງໃໝ່.']);
     }
 }
 
@@ -592,7 +648,7 @@ function playRecordedSpeech(text, clip) {
         audio.remove();
         activeRecordedAudio = null;
         clearInterval(recordedBoundaryTimer);
-        setSpeechStatus('朗读结束，可点击再次播放。');
+        setSpeechStatus('朗读结束，可点击再次播放。 ອ່ານຈົບແລ້ວ, ກົດເພື່ອຟັງອີກຄັ້ງ.');
     };
     const checkBoundary = () => {
         if (isCurrent() && audio.currentTime >= clip.end) finish();
@@ -609,7 +665,7 @@ function playRecordedSpeech(text, clip) {
         } else {
             audio.muted = false;
         }
-        setSpeechStatus('正在朗读：' + text);
+        setSpeechStatus('正在朗读 ກຳລັງອ່ານ: ' + text);
     };
     audio.onseeked = () => {
         if (isCurrent() && audio.currentTime >= clip.start - 0.1 && audio.currentTime < clip.end) audio.muted = false;
@@ -619,7 +675,7 @@ function playRecordedSpeech(text, clip) {
     audio.onerror = () => {
         if (!isCurrent()) return;
         finish();
-        showSpeechNotice('音频加载失败，请检查网络后点击重试。');
+        showSpeechNotice(['音频加载失败，请检查网络后点击重试。', 'ໂຫຼດສຽງບໍ່ສຳເລັດ, ກະລຸນາກວດເບິ່ງອິນເຕີເນັດແລ້ວກົດລອງໃໝ່.']);
     };
     recordedBoundaryTimer = setInterval(checkBoundary, 40);
     try {
@@ -628,7 +684,7 @@ function playRecordedSpeech(text, clip) {
         if (playing && typeof playing.catch === 'function') playing.catch(() => {
             if (!isCurrent()) return;
             finish();
-            showSpeechNotice('播放未成功，请检查媒体音量并再次点击朗读按钮。');
+            showSpeechNotice(['播放未成功，请检查媒体音量并再次点击朗读按钮。', 'ຫຼິ້ນສຽງບໍ່ສຳເລັດ, ກະລຸນາກວດເບິ່ງລະດັບສຽງແລ້ວກົດປຸ່ມອ່ານອີກຄັ້ງ.']);
         });
     } catch (error) {
         audio.onerror();
@@ -641,7 +697,7 @@ function setSpeechStatus(message) {
 
 function refreshVoices() {
     if (!speechSupported) {
-        setSpeechStatus('当前浏览器不支持中文朗读，请换用支持语音合成的浏览器。');
+        setSpeechStatus('当前浏览器不支持中文朗读。 ບຣາວເຊີນີ້ອ່ານພາສາຈີນບໍ່ໄດ້.');
         return;
     }
     availableVoices = window.speechSynthesis.getVoices();
@@ -650,9 +706,9 @@ function refreshVoices() {
         || availableVoices.find(v => /^(zh-hans|cmn)(-|$)/.test(language(v)))
         || availableVoices.find(v => /^zh(-|$)/.test(language(v))) || null;
     if (!activeUtterance && !activeRecordedAudio) {
-        setSpeechStatus(chineseVoice ? '中文语音已就绪，点击“中文”朗读按钮即可朗读。'
-            : availableVoices.length ? '未找到中文语音，请在设备的语音设置中安装或下载中文（普通话）语音后重试。'
-            : '语音列表暂未就绪；可点击尝试。若无声音，请安装中文语音或更换浏览器。');
+        setSpeechStatus(chineseVoice ? '中文语音已就绪。 ສຽງພາສາຈີນພ້ອມແລ້ວ.'
+            : availableVoices.length ? '未找到中文语音，请在设备设置中安装中文语音。 ບໍ່ພົບສຽງພາສາຈີນ, ກະລຸນາຕິດຕັ້ງໃນການຕັ້ງຄ່າເຄື່ອງ.'
+            : '语音列表暂未就绪。 ລາຍການສຽງຍັງບໍ່ພ້ອມ.');
     }
 }
 
@@ -690,7 +746,7 @@ document.addEventListener('click', event => {
 function speakLao(text) {
     if (!text) return;
     stopChineseSpeech();
-    showSpeechNotice('这个老挝语词条暂未配音。');
+    showSpeechNotice(['这个老挝语词条暂未配音。', 'ຄຳນີ້ຍັງບໍ່ມີສຽງອ່ານ.']);
 }
 
 function speakChinese(text) {
@@ -699,11 +755,11 @@ function speakChinese(text) {
     // Use system speech when an entry has no recording.
     refreshVoices();
     if (!speechSupported) {
-        showSpeechNotice('这个自定义词语尚未配音，当前浏览器不支持系统朗读。');
+        showSpeechNotice(['这个词语尚未配音，当前浏览器不支持系统朗读。', 'ຄຳນີ້ຍັງບໍ່ມີສຽງອ່ານ ແລະ ບຣາວເຊີນີ້ອ່ານອອກສຽງບໍ່ໄດ້.']);
         return;
     }
     if (availableVoices.length && !chineseVoice) {
-        showSpeechNotice('这个自定义词语尚未配音；请安装中文系统语音后重试。');
+        showSpeechNotice(['这个词语尚未配音；请安装中文系统语音后重试。', 'ຄຳນີ້ຍັງບໍ່ມີສຽງອ່ານ; ກະລຸນາຕິດຕັ້ງສຽງພາສາຈີນໃນເຄື່ອງແລ້ວລອງໃໝ່.']);
         return;
     }
     const utterance = new window.SpeechSynthesisUtterance(text.trim().replace(/\s*\/\s*/g, '，'));
@@ -711,20 +767,20 @@ function speakChinese(text) {
     if (chineseVoice) utterance.voice = chineseVoice;
     utterance.rate = 0.9;
     activeUtterance = utterance;
-    setSpeechStatus('正在准备朗读；若无声音，请检查音量、中文语音和浏览器支持。');
+    setSpeechStatus('正在准备朗读。 ກຳລັງກຽມອ່ານ.');
     utterance.onstart = () => {
-        if (activeUtterance === utterance) setSpeechStatus('正在朗读：' + text.trim());
+        if (activeUtterance === utterance) setSpeechStatus('正在朗读 ກຳລັງອ່ານ: ' + text.trim());
     };
     utterance.onend = () => {
         if (activeUtterance !== utterance) return;
         activeUtterance = null;
-        setSpeechStatus('朗读结束，可点击再次播放。');
+        setSpeechStatus('朗读结束，可点击再次播放。 ອ່ານຈົບແລ້ວ, ກົດເພື່ອຟັງອີກຄັ້ງ.');
     };
     utterance.onerror = () => {
         if (activeUtterance !== utterance) return;
         activeUtterance = null;
-        setSpeechStatus('朗读失败，请再次点击。');
-        showSpeechNotice('系统朗读失败；这个自定义词语尚未配音，请检查中文语音或更换浏览器。');
+        setSpeechStatus('朗读失败，请再次点击。 ອ່ານບໍ່ສຳເລັດ, ກະລຸນາກົດອີກຄັ້ງ.');
+        showSpeechNotice(['系统朗读失败；这个词语尚未配音，请检查中文语音或更换浏览器。', 'ອ່ານອອກສຽງບໍ່ສຳເລັດ; ກະລຸນາກວດເບິ່ງສຽງພາສາຈີນ ຫຼື ປ່ຽນບຣາວເຊີ.']);
     };
     try {
         // Start in the click handler without waiting for voiceschanged or an asynchronous callback.
@@ -937,10 +993,15 @@ async function cloudCall(fn, body, signal, offset = 0) {
     return data;
 }
 
-function setCloudStatus(text) {
+const CLOUD_DOWN = ['云端暂不可用，请稍后重试。', 'ລະບົບຂັດຂ້ອງຊົ່ວຄາວ, ກະລຸນາລອງໃໝ່ພາຍຫຼັງ.'];
+const CLOUD_MISSING = ['云端词库尚未配置。', 'ຍັງບໍ່ໄດ້ຕັ້ງຄ່າຄັງຄຳສັບ.'];
+
+// [Chinese, Lao] or an empty value to hide the line.
+function setCloudStatus(message) {
     const status = document.getElementById('cloudbaseStatus');
-    status.textContent = text;
-    status.hidden = !text;
+    if (message) setBilingual(status, ...message);
+    else status.replaceChildren();
+    status.hidden = !message;
 }
 
 function cloudRowToWord(row) {
@@ -955,7 +1016,7 @@ async function loadMoreDictionaryWords(start, key) {
     const timeout = setTimeout(() => request.abort(), 10000);
     const button = document.getElementById('dictMoreButton');
     button.disabled = true;
-    document.getElementById('dictCount').textContent = '正在加载…';
+    setBilingual(document.getElementById('dictCount'), '正在加载…', 'ກຳລັງໂຫຼດ…');
     try {
         const rows = await cloudCall('browse_dictionary',
             { start_at: start, take: dictionaryBrowseLimit - start }, request.signal);
@@ -968,7 +1029,7 @@ async function loadMoreDictionaryWords(start, key) {
         if (cloudSearchRequest !== request) return;
         dictionaryBrowseLimit = start;
         updateDictionaryMore('');
-        document.getElementById('dictCount').textContent = '云端暂不可用，请稍后重试。';
+        setBilingual(document.getElementById('dictCount'), ...CLOUD_DOWN);
     } finally {
         clearTimeout(timeout);
         button.disabled = false;
@@ -986,7 +1047,7 @@ function renderDict(start = 0) {
         return;
     }
     if (!query) {
-        setCloudStatus('');
+        setCloudStatus(null);
         dictionaryBrowseLimit = DICTIONARY_INITIAL_COUNT;
         const openingRows = HOME_WORDS.map(entry => {
             const meanings = entry.zh.split('；');
@@ -998,13 +1059,13 @@ function renderDict(start = 0) {
     }
     if (!key) {
         renderDictionaryRows(0, []);
-        setCloudStatus('云端词库尚未配置。');
+        setCloudStatus(CLOUD_MISSING);
         return;
     }
     const request = new AbortController();
     cloudSearchRequest = request;
     renderDictionaryRows(0, []);
-    setCloudStatus('正在查找云端词库…');
+    setCloudStatus(['正在查找…', 'ກຳລັງຄົ້ນຫາ…']);
     searchTimer = setTimeout(async () => {
         const timeout = setTimeout(() => request.abort(), 10000);
         try {
@@ -1019,11 +1080,11 @@ function renderDict(start = 0) {
             const matches = searchDictionary(query, rows.map(cloudRowToWord));
             if (cloudSearchRequest !== request) return;
             renderDictionaryRows(0, matches);
-            setCloudStatus('');
+            setCloudStatus(null);
         } catch {
             if (cloudSearchRequest !== request) return;
             renderDictionaryRows(0, []);
-            setCloudStatus('云端暂不可用，请稍后重试。');
+            setCloudStatus(CLOUD_DOWN);
         } finally {
             clearTimeout(timeout);
         }
@@ -1038,19 +1099,19 @@ function renderDictionaryRows(start = 0, cloudResults) {
     const html = result.map(() => `
         <div class="dict-item">
             <div>
-                <div class="dict-head"><span class="dict-lao"></span><span class="dict-category"></span></div>
+                <div class="dict-head"><span class="dict-lao"></span><span class="dict-category inline"></span></div>
                 <div class="dict-meanings"></div>
             </div>
             <div class="dict-actions">
-                <button class="speak-btn lao-speak-btn" type="button" aria-label="朗读老挝语">${SPEAKER_ICON}<span>老挝语</span></button>
-                <button class="speak-btn zh-speak-btn" type="button" aria-label="朗读中文意思">${SPEAKER_ICON}<span>中文</span></button>
+                <button class="speak-btn lao-speak-btn" type="button" aria-label="朗读老挝语 · ອ່ານພາສາລາວ">${SPEAKER_ICON}<span class="stack"><span class="zh">老挝语</span><span class="lo" lang="lo">ພາສາລາວ</span></span></button>
+                <button class="speak-btn zh-speak-btn" type="button" aria-label="朗读中文 · ອ່ານພາສາຈີນ">${SPEAKER_ICON}<span class="stack"><span class="zh">中文</span><span class="lo" lang="lo">ພາສາຈີນ</span></span></button>
             </div>
         </div>
     `).join('');
     
     const dictContent = document.getElementById('dictContent');
     const fragment = document.createElement('template');
-    fragment.innerHTML = html || '<div class="dict-empty">暂无查询结果</div>';
+    fragment.innerHTML = html || '<div class="dict-empty stack"><span class="zh">暂无查询结果</span><span class="lo" lang="lo">ບໍ່ພົບຄຳທີ່ຄົ້ນຫາ</span></div>';
     // Use entry data directly in the event handler so quotes and other characters remain literal.
     fragment.content.querySelectorAll('.zh-speak-btn').forEach((button, index) => {
         const { word, matchedIndices } = result[index];
@@ -1063,7 +1124,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
             playRecordedSpeech(word.lao, clip);
         });
         const category = row.querySelector('.dict-category');
-        category.textContent = word.cat;
+        setBilingual(category, word.cat, CATEGORY_NAMES[word.cat]?.lo || '');
         category.classList.add(word.cat === '工作' ? 'cat-work' : 'cat-life');
         const meanings = row.querySelector('.dict-meanings');
         const pronunciations = word.py.split('；');
@@ -1104,7 +1165,9 @@ function renderDictionaryRows(start = 0, cloudResults) {
     document.getElementById('searchClear').hidden = !query;
     const resultCount = document.getElementById('dictResultCount');
     resultCount.hidden = !query;
-    resultCount.textContent = query ? (result.length ? `找到 ${result.length} 条` : '') : '';
+    if (query && result.length) setBilingual(resultCount, `找到 ${result.length} 条`, `ພົບ ${result.length} ຄຳ`);
+    else resultCount.replaceChildren();
+    resultCount.classList.add('inline');
     updateDictionaryMore(query);
 }
 
@@ -1115,11 +1178,12 @@ function updateDictionaryMore(query) {
     const allShown = shown === cloudDictionaryTotal;
     document.getElementById('dictMore').hidden = Boolean(query);
     document.getElementById('dictMoreButton').hidden = shown === browseTotal;
-    document.getElementById('dictCount').textContent = allShown
-        ? `已显示全部 ${cloudDictionaryTotal} 条词汇`
-        : shown === DICTIONARY_BROWSE_CAP
-            ? `已显示 ${shown} 条，其余词汇可用搜索查找`
-            : `已显示 ${shown} / ${browseTotal} 条`;
+    const count = document.getElementById('dictCount');
+    count.classList.add('stack');
+    if (allShown) setBilingual(count, `已显示全部 ${cloudDictionaryTotal} 条词汇`, `ສະແດງທັງໝົດ ${cloudDictionaryTotal} ຄຳ`);
+    else if (shown === DICTIONARY_BROWSE_CAP) setBilingual(count, `已显示 ${shown} 条，其余词汇可用搜索查找`,
+        `ສະແດງແລ້ວ ${shown} ຄຳ, ຄຳອື່ນໃຫ້ໃຊ້ການຄົ້ນຫາ`);
+    else setBilingual(count, `已显示 ${shown} / ${browseTotal} 条`, `ສະແດງແລ້ວ ${shown} / ${browseTotal} ຄຳ`);
 }
 
 // ==========================================
@@ -1236,7 +1300,7 @@ async function loadCloudCard() {
         currentList = [];
         updateCardUI();
         studyTotal = 0;
-        if (!key) status.textContent = '云端词库尚未配置。';
+        if (!key) setBilingual(status, ...CLOUD_MISSING);
         return;
     }
     if (currentCat === '错题') studyPosition %= reviewIds.length;
@@ -1245,7 +1309,7 @@ async function loadCloudCard() {
         currentIndex = 0;
         currentList = [];
         updateCardUI();
-        status.textContent = '正在加载词卡…';
+        setBilingual(status, '正在加载词卡…', 'ກຳລັງໂຫຼດບັດ…');
         const timeout = setTimeout(() => request.abort(), 7000);
         try {
             await awaitPrefetch();
@@ -1254,7 +1318,7 @@ async function loadCloudCard() {
                 await fetchCards(currentCat, studySeed, Math.max(0, studyPosition), request.signal);
             }
         } catch {
-            if (studyRequest === request) status.textContent = '加载失败，返回词典或重新选择分类重试。';
+            if (studyRequest === request) setBilingual(status, '加载失败，请重新选择分类重试。', 'ໂຫຼດບໍ່ສຳເລັດ, ກະລຸນາເລືອກໝວດໃໝ່ເພື່ອລອງອີກຄັ້ງ.');
             return;
         } finally {
             clearTimeout(timeout);
@@ -1266,7 +1330,7 @@ async function loadCloudCard() {
     currentList = card ? [card] : [];
     updateCardUI();
     if (!card) {
-        status.textContent = '没有找到这张词卡。';
+        setBilingual(status, '没有找到这张词卡。', 'ບໍ່ພົບບັດນີ້.');
         return;
     }
     prefetchCards();
@@ -1312,11 +1376,14 @@ function updateCardUI() {
     
     // Handle an empty list.
     if (currentList.length === 0) {
-        document.getElementById('cardLaoFront').textContent = "太棒了";
-        document.getElementById('cardLaoBack').textContent = "空空如也";
-        renderCardMeaning("该分类下没有词汇", "请添加或切换分类");
+        card.classList.add('long-prompt');
+        const reviewDone = currentCat === '错题';
+        setBilingual(document.getElementById('cardLaoFront'), reviewDone ? '太棒了，没有错题！' : '这里还没有词汇',
+            reviewDone ? 'ດີຫຼາຍ, ບໍ່ມີຄຳທີ່ຈື່ບໍ່ໄດ້!' : 'ຍັງບໍ່ມີຄຳສັບ');
+        document.getElementById('cardLaoBack').textContent = 'ບໍ່ມີຄຳສັບໃນໝວດນີ້';
+        renderCardMeaning('该分类下没有词汇', '请切换分类');
         document.getElementById('cardCatTag').hidden = true;
-        document.getElementById('progressText').textContent = randomStudy ? '随机 0/0' : '0/0';
+        document.getElementById('progressText').textContent = '0/0';
         document.getElementById('progressBar').style.width = "0%";
         updateProgressMode();
         return;
@@ -1331,13 +1398,13 @@ function updateCardUI() {
     // Back face with the headword and translation.
     document.getElementById('cardLaoBack').textContent = word.lao;
     renderCardMeaning(speechText(word), word.py.split('；').join(' / '));
-    document.getElementById('cardCatTag').textContent = word.cat;
+    setBilingual(document.getElementById('cardCatTag'), word.cat, CATEGORY_NAMES[word.cat]?.lo || '');
     document.getElementById('cardCatTag').hidden = false;
 
     // Progress bar.
     const currentNum = studyPosition + 1;
     const totalNum = studyTotal;
-    document.getElementById('progressText').textContent = `${randomStudy ? '随机 ' : ''}${currentNum}/${totalNum}`;
+    document.getElementById('progressText').textContent = `${currentNum}/${totalNum}`;
     updateProgressMode();
     document.getElementById('progressBar').style.width = `${(currentNum / totalNum) * 100}%`;
 
@@ -1350,7 +1417,8 @@ function updateCardUI() {
 // Mark shuffled practice so its counter is not read as ordered study progress.
 function updateProgressMode() {
     document.querySelector('.study-top-panel').classList.toggle('is-random', randomStudy);
-    document.getElementById('progressLabel').textContent = randomStudy ? '随机练习 · 不影响顺序进度' : '当前进度';
+    if (randomStudy) setBilingual(document.getElementById('progressLabel'), '🎲 随机练习 · 不影响顺序进度', 'ຝຶກແບບສຸ່ມ · ບໍ່ກະທົບຄວາມຄືບໜ້າ');
+    else setBilingual(document.getElementById('progressLabel'), '当前进度', 'ຄວາມຄືບໜ້າ');
 }
 
 function handleResult(isRemembered) {
@@ -1446,7 +1514,7 @@ async function checkForUpdate() {
         if (!latest || latest === CURRENT_VERSION) return;
         const banner = document.getElementById('updateBanner');
         banner.dataset.version = latest;
-        banner.querySelector('span').textContent = `有新版本 ${latest}，点此更新`;
+        setBilingual(banner.querySelector('span'), `有新版本 ${latest}，点此更新`, `ມີເວີຊັນໃໝ່ ${latest}, ກົດເພື່ອອັບເດດ`);
         banner.hidden = false;
     } catch {} // Offline or blocked: keep using the current version.
 }
