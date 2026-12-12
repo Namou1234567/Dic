@@ -307,9 +307,15 @@
         .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
         .action-bar .btn { min-height: 52px; padding: 6px 8px; font-weight: 700; line-height: 1.25; }
         .action-bar .btn .lo { font-weight: 500; }
-        .study-previous { text-align: center; margin-top: 4px; }
-        .study-previous button { min-height: 44px; padding: 10px; border: none; background: none; cursor: pointer; color: var(--text-sub); font-size: 14px; }
-        .study-previous .lo { font-size: 13px; }
+        /* A compact pill: clearly a button, but quieter than the two answer buttons. */
+        .study-previous { text-align: center; margin-top: 10px; }
+        .study-previous button {
+            min-height: 40px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 999px;
+            background: #fff; cursor: pointer; color: var(--text-sub); font-size: 13.5px; line-height: 1.25;
+            box-shadow: 0 2px 6px rgba(18,55,70,.06);
+        }
+        .study-previous button:active { background: var(--tint); }
+        .study-previous .lo { font-size: 12px; }
 
         /* ---------- Small and short screens, reduced motion ---------- */
         @media (max-width: 420px) {
@@ -426,7 +432,7 @@
         </div>
         
         <div class="study-previous">
-            <button type="button" class="inline" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
+            <button type="button" class="stack" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
         </div>
 
         <dialog id="restartDialog" class="restart-dialog" aria-labelledby="restartTitle">
