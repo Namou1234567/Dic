@@ -175,6 +175,13 @@
         /* Compact entry: headword with a small category tag, then meaning and pinyin. */
         .dict-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; margin-bottom: 1px; }
         .dict-lao { font-size: 1.3rem; line-height: 1.45; font-weight: 700; color: var(--primary); }
+        /* Long entries: headword beside the buttons, meaning and pinyin on a full-width row below. */
+        .dict-item.long-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+        .dict-item.long-entry > div:first-child { display: contents; }
+        .long-entry .dict-head { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+        .long-entry .dict-actions { grid-column: 2; grid-row: 1; align-self: start; }
+        .long-entry .dict-meanings { grid-column: 1 / -1; grid-row: 2; }
+        .dict-lao.long-word { font-size: 1.1rem; line-height: 1.5; }
         .dict-category { padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
         .dict-category .lo { font-size: 10px; }
         .dict-category.cat-work { background: #e8f0fb; color: #2b5f9e; }
@@ -187,11 +194,12 @@
         /* Two small tiles side by side: speaker icon, then the language in Chinese and Lao. */
         .dict-actions { display: flex; flex: none; gap: 6px; }
         .dict-actions .speak-btn {
-            flex-direction: column; gap: 1px; width: 62px; min-width: 0; min-height: 54px; padding: 4px 2px;
-            border-radius: 12px; font-size: 12px; white-space: nowrap;
+            flex-direction: column; gap: 0; width: 46px; min-width: 0; min-height: 54px; padding: 4px 0;
+            border-radius: 12px; font-size: 13px; font-weight: 700; white-space: nowrap;
         }
-        .dict-actions .speak-btn .stack { text-align: center; line-height: 1.15; }
-        .dict-actions .speak-btn .stack > .lo { font-size: 10px; line-height: 1.35; }
+        .dict-actions .speak-icon { width: 15px; height: 15px; }
+        .dict-actions .speak-btn .stack { text-align: center; line-height: 1.1; }
+        .dict-actions .speak-btn .stack > .lo { font-size: 11.5px; font-weight: 600; line-height: 1.15; }
         .dict-more { display: grid; justify-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--text-sub); }
         .dict-more button {
             min-height: 44px; padding: 8px 20px; border-radius: 12px;
@@ -357,7 +365,7 @@
         @media (max-width: 320px) {
             .cat-scroll { gap: 3px; }
             .cat-btn { padding-inline: 1px; font-size: 12px; }
-            .dict-actions .speak-btn { width: 56px; }
+            .dict-actions .speak-btn { width: 44px; }
         }
         @media (max-height: 640px) {
             .container { padding-top: 10px; }
@@ -1137,8 +1145,8 @@ function renderDictionaryRows(start = 0, cloudResults) {
                 <div class="dict-meanings"></div>
             </div>
             <div class="dict-actions">
-                <button class="speak-btn lao-speak-btn" type="button" aria-label="朗读老挝语 · ອ່ານພາສາລາວ">${SPEAKER_ICON}<span class="stack"><span class="zh">老挝语</span><span class="lo" lang="lo">ພາສາລາວ</span></span></button>
-                <button class="speak-btn zh-speak-btn" type="button" aria-label="朗读中文 · ອ່ານພາສາຈີນ">${SPEAKER_ICON}<span class="stack"><span class="zh">中文</span><span class="lo" lang="lo">ພາສາຈີນ</span></span></button>
+                <button class="speak-btn lao-speak-btn" type="button" aria-label="朗读老挝语 · ອ່ານພາສາລາວ">${SPEAKER_ICON}<span class="stack"><span class="zh">老挝</span><span class="lo" lang="lo">ລາວ</span></span></button>
+                <button class="speak-btn zh-speak-btn" type="button" aria-label="朗读中文 · ອ່ານພາສາຈີນ">${SPEAKER_ICON}<span class="stack"><span class="zh">中文</span><span class="lo" lang="lo">ຈີນ</span></span></button>
             </div>
         </div>
     `).join('');
@@ -1151,6 +1159,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
         const { word, matchedIndices } = result[index];
         const row = button.closest('.dict-item');
         row.querySelector('.dict-lao').textContent = word.lao;
+        row.querySelector('.dict-lao').classList.toggle('long-word', word.lao.length > 18);
         row.querySelector('.lao-speak-btn').addEventListener('click', () => {
             if (!word.laoClip) return speakLao(word.lao);
             const clip = { ...word.laoClip, src: new URL(word.laoClip.src, CLOUD_AUDIO_BASE).href };
@@ -1195,6 +1204,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
     });
     if (start && !query) dictContent.append(fragment.content);
     else dictContent.replaceChildren(fragment.content);
+    fitDictionaryRows();
 
     document.getElementById('searchClear').hidden = !query;
     const resultCount = document.getElementById('dictResultCount');
@@ -1204,6 +1214,17 @@ function renderDictionaryRows(start = 0, cloudResults) {
     resultCount.classList.add('inline');
     updateDictionaryMore(query);
 }
+
+// An entry whose text is taller than its speak buttons moves the meaning to a full-width row.
+function fitDictionaryRows() {
+    document.querySelectorAll('#dictContent .dict-item').forEach(row => {
+        row.classList.remove('long-entry');
+        const text = row.firstElementChild, actions = row.querySelector('.dict-actions');
+        if (text.offsetHeight > actions.offsetHeight + 24) row.classList.add('long-entry');
+    });
+}
+let fitRowsTimer;
+window.addEventListener('resize', () => { clearTimeout(fitRowsTimer); fitRowsTimer = setTimeout(fitDictionaryRows, 150); });
 
 // "Show more" button and count under the browse list (hidden while searching).
 function updateDictionaryMore(query) {
