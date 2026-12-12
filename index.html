@@ -1141,7 +1141,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
     const html = result.map(() => `
         <div class="dict-item">
             <div>
-                <div class="dict-head"><span class="dict-lao"></span><span class="dict-category inline"></span></div>
+                <div class="dict-head"><span class="dict-lao"></span><span class="dict-category"></span></div>
                 <div class="dict-meanings"></div>
             </div>
             <div class="dict-actions">
@@ -1167,7 +1167,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
             playRecordedSpeech(word.lao, clip);
         });
         const category = row.querySelector('.dict-category');
-        setBilingual(category, word.cat, CATEGORY_NAMES[word.cat]?.lo || '');
+        category.textContent = word.cat;
         category.classList.add(word.cat === '工作' ? 'cat-work' : 'cat-life');
         const meanings = row.querySelector('.dict-meanings');
         const pronunciations = word.py.split('；');
