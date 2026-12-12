@@ -196,13 +196,22 @@
         .progress-track { background: #e5e5ea; height: 6px; border-radius: 999px; overflow: hidden; }
         #progressBar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #125b68, #268679); transition: width 0.4s ease; }
         .study-progress-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--text-sub); }
-        #progressLabel { min-width: 0; line-height: 1.35; }
+        #progressLabel { flex: 1; min-width: 0; line-height: 1.35; }
         #progressLabel .lo { font-size: 11.5px; }
         #progressText { color: var(--primary); }
         /* Shuffled practice uses amber so it is not mistaken for ordered progress. */
         .study-top-panel.is-random #progressBar { background: linear-gradient(90deg, #b8720f, #e0a23a); }
         .study-top-panel.is-random #progressText, .study-top-panel.is-random #progressLabel { color: #a1620a; }
-        #progressText { flex: none; font-size: 20px; font-variant-numeric: tabular-nums; }
+        .progress-row { display: flex; align-items: center; gap: 10px; }
+        .progress-row .progress-track { flex: 1; }
+        #progressText { flex: none; font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+        /* Restart sits up here, far from the answer buttons, so it is not tapped by mistake. */
+        .restart-btn {
+            flex: none; min-height: 40px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 12px;
+            background: #fff; color: var(--primary); font-size: 12.5px; font-weight: 600; line-height: 1.25; cursor: pointer;
+        }
+        .restart-btn .lo { font-size: 10.5px; font-weight: 500; }
+        .study-top-panel.is-random .restart-btn { color: #a1620a; }
         /* Two rows: the three word lists, then shuffled practice and the review list. */
         .cat-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
         .cat-scroll .cat-btn { grid-column: span 2; }
@@ -245,8 +254,8 @@
         /* ---------- Flashcards: the card ---------- */
         .flashcard-wrapper {
             perspective: 1000px; max-width: 430px; margin: 0 auto 8px;
-            height: 250px; height: clamp(176px, calc(100vh - 430px), 360px);
-            height: clamp(176px, calc(100svh - 430px - env(safe-area-inset-bottom)), 360px);
+            height: 250px; height: clamp(176px, calc(100vh - 446px), 360px);
+            height: clamp(176px, calc(100svh - 446px - env(safe-area-inset-bottom)), 360px);
         }
         .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; cursor: pointer; }
         /* A symmetric curve reaches 90° at exactly half the duration (0.3s), when the faces swap
@@ -298,15 +307,9 @@
         .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
         .action-bar .btn { min-height: 52px; padding: 6px 8px; font-weight: 700; line-height: 1.25; }
         .action-bar .btn .lo { font-weight: 500; }
-        /* Two quiet text buttons under the answers: look back, and start over. */
-        .study-previous { display: flex; justify-content: space-between; margin-top: 4px; }
-        .study-previous button {
-            min-height: 44px; padding: 6px 10px; border: none; background: none; cursor: pointer;
-            color: var(--text-sub); font-size: 14px; line-height: 1.3;
-        }
-        .study-previous #restartStudy { color: var(--primary); font-weight: 600; text-align: right; }
-        .study-previous button:first-child { text-align: left; }
-        .study-previous .lo { font-size: 12px; font-weight: 500; }
+        .study-previous { text-align: center; margin-top: 4px; }
+        .study-previous button { min-height: 44px; padding: 10px; border: none; background: none; cursor: pointer; color: var(--text-sub); font-size: 14px; }
+        .study-previous .lo { font-size: 13px; }
 
         /* ---------- Small and short screens, reduced motion ---------- */
         @media (max-width: 420px) {
@@ -337,7 +340,7 @@
             .cat-btn { min-height: 44px; }
             .cat-scroll, .study-top-panel { margin-bottom: 8px; }
             .action-bar { margin-top: 8px; }
-            .flashcard-wrapper { height: clamp(150px, calc(100svh - 400px - env(safe-area-inset-bottom)), 300px); }
+            .flashcard-wrapper { height: clamp(150px, calc(100svh - 416px - env(safe-area-inset-bottom)), 300px); }
         }
         @media (prefers-reduced-motion: reduce) {
             .page { animation: none; }
@@ -384,9 +387,12 @@
         <div class="study-top-panel">
             <div class="study-progress-label">
                 <span id="progressLabel" class="stack"><span class="zh">当前进度</span><span class="lo" lang="lo">ຄວາມຄືບໜ້າ</span></span>
+                <button id="restartStudy" type="button" class="restart-btn stack" onclick="openRestartDialog()"><span class="zh">↺ 从头开始</span><span class="lo" lang="lo">ເລີ່ມໃໝ່</span></button>
+            </div>
+            <div class="progress-row">
+                <div class="progress-track"><div id="progressBar"></div></div>
                 <strong id="progressText">0/0</strong>
             </div>
-            <div class="progress-track"><div id="progressBar"></div></div>
         </div>
 
         <div class="cat-scroll">
@@ -420,8 +426,7 @@
         </div>
         
         <div class="study-previous">
-            <button type="button" class="stack" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
-            <button id="restartStudy" type="button" class="stack" onclick="openRestartDialog()"><span class="zh">↺ 从头开始</span><span class="lo" lang="lo">ເລີ່ມໃໝ່</span></button>
+            <button type="button" class="inline" onclick="navStep(-1)"><span class="zh">← 偷看上一个</span><span class="lo" lang="lo">ເບິ່ງຄຳກ່ອນໜ້າ</span></button>
         </div>
 
         <dialog id="restartDialog" class="restart-dialog" aria-labelledby="restartTitle">
