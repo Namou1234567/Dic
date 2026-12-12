@@ -132,18 +132,18 @@
         .dict-version { margin-inline-start: auto; font-size: .75rem; font-weight: 600; letter-spacing: .03em; color: #d5edf0; white-space: nowrap; }
         .dict-header p { font-size: .875rem; line-height: 1.4; color: #d5edf0; letter-spacing: .06em; margin: 0; }
         .dict-header p[lang="lo"] { font-size: .8125rem; line-height: 1.5; letter-spacing: 0; opacity: .9; }
-        /* Search stays at the top while scrolling the dictionary. The negative offset lets the title
-           row (12px padding + 24px line) slide above the screen so only the input box stays visible. */
+        /* Search stays at the top while scrolling the dictionary. */
         .dict-search {
-            position: sticky; top: -36px; z-index: 20;
-            margin-bottom: 14px; padding: 12px;
+            position: sticky; top: 6px; z-index: 20;
+            margin-bottom: 12px; padding: 8px;
             border: 1px solid #9bc7c4; border-radius: 16px; background: var(--tint);
             box-shadow: 0 6px 14px rgba(18,55,70,.08);
         }
-        .dict-search label { display: block; margin-bottom: 7px; color: #124e55; font-size: 17px; font-weight: 700; line-height: 24px; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .search-icon { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); font-size: 18px; pointer-events: none; }
         .search-field { position: relative; }
         .search-box {
-            box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 14px 46px 14px 14px;
+            box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 14px 46px 14px 42px;
             border: 2px solid #3c8185; border-radius: 12px; outline: none; background: #fff;
             color: var(--text-main); font-size: 16px;
         }
@@ -155,7 +155,7 @@
         }
         .search-clear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
         .dict-result-count { margin: 0 4px 10px; font-size: 13px; color: var(--text-sub); }
-        .search-box::placeholder { color: #8a9ca2; }
+        .search-box::placeholder { color: #8a9ca2; font-size: 15px; }
         .dict-empty { text-align: center; padding: 30px; color: var(--text-sub); }
         #cloudbaseStatus {
             margin: 0 0 12px; padding: 12px 14px; border: 1px solid #f3d19c; border-radius: 14px;
@@ -166,25 +166,32 @@
         .dict-empty .lo { font-size: 14px; }
         /* Entry: Lao headword with its category, the meanings and pinyin, then the two speak buttons. */
         .dict-item {
-            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
-            margin-bottom: 12px; padding: 13px 14px;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            margin-bottom: 8px; padding: 9px 10px 9px 14px;
             border: 1px solid var(--line); border-radius: 16px; background: var(--card-bg);
             box-shadow: 0 2px 5px rgba(18,55,70,.04);
         }
         .dict-item > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-        .dict-head { display: flex; flex-direction: column; align-items: flex-start; row-gap: 2px; margin-bottom: 6px; }
-        .dict-lao { font-size: 1.45rem; line-height: 1.4; font-weight: 700; color: var(--primary); }
-        .dict-category { padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-        .dict-category .lo { font-size: 11px; }
+        /* Compact entry: headword with a small category tag, then meaning and pinyin. */
+        .dict-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; margin-bottom: 1px; }
+        .dict-lao { font-size: 1.3rem; line-height: 1.45; font-weight: 700; color: var(--primary); }
+        .dict-category { padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+        .dict-category .lo { font-size: 10px; }
         .dict-category.cat-work { background: #e8f0fb; color: #2b5f9e; }
         .dict-category.cat-life { background: #e7f5ec; color: #2c7a4b; }
         .dict-meanings { display: grid; gap: 2px; }
-        .dict-meaning { line-height: 1.5; }
-        .dict-zh { font-size: 18px; color: var(--text-main); }
+        .dict-meaning { line-height: 1.4; }
+        .dict-zh { font-size: 17px; color: var(--text-main); }
         .dict-py { font-size: 15px; color: var(--text-sub); }
         .matched-meaning { background: #ffedab; color: #25343b; border-radius: 3px; }
-        .dict-actions { display: flex; flex-direction: column; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 8px; max-width: 50%; }
-        .dict-actions .speak-btn { width: 96px; min-width: 0; min-height: 44px; padding: 4px 8px; justify-content: flex-start; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+        /* Two small tiles side by side: speaker icon, then the language in Chinese and Lao. */
+        .dict-actions { display: flex; flex: none; gap: 6px; }
+        .dict-actions .speak-btn {
+            flex-direction: column; gap: 1px; width: 62px; min-width: 0; min-height: 54px; padding: 4px 2px;
+            border-radius: 12px; font-size: 12px; white-space: nowrap;
+        }
+        .dict-actions .speak-btn .stack { text-align: center; line-height: 1.15; }
+        .dict-actions .speak-btn .stack > .lo { font-size: 10px; line-height: 1.35; }
         .dict-more { display: grid; justify-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--text-sub); }
         .dict-more button {
             min-height: 44px; padding: 8px 20px; border-radius: 12px;
@@ -344,11 +351,13 @@
             .dict-header p[lang="lo"] { font-size: .75rem; }
             .dict-item { gap: 8px; padding: 11px; }
             .dict-actions { gap: 4px; }
+            .dict-item { padding-left: 11px; }
+            .search-box::placeholder { font-size: 13.5px; }
         }
         @media (max-width: 320px) {
             .cat-scroll { gap: 3px; }
             .cat-btn { padding-inline: 1px; font-size: 12px; }
-            .dict-actions .speak-btn { width: 88px; }
+            .dict-actions .speak-btn { width: 56px; }
         }
         @media (max-height: 640px) {
             .container { padding-top: 10px; }
@@ -387,10 +396,11 @@
             </div>
         </header>
         <div class="dict-search" role="search">
-            <label for="searchInput"><span aria-hidden="true">🔍</span> 查词 · <span lang="lo">ຄົ້ນຫາຄຳສັບ</span></label>
+            <label for="searchInput" class="visually-hidden">查词 · <span lang="lo">ຄົ້ນຫາຄຳສັບ</span></label>
             <div class="search-field">
+                <span class="search-icon" aria-hidden="true">🔍</span>
                 <input type="text" id="searchInput" aria-label="查词 · ຄົ້ນຫາຄຳສັບ：老挝语、中文或拼音 · ພາສາລາວ, ພາສາຈີນ ຫຼື ພິນອິນ" class="search-box"
-                    placeholder="老挝语 / 中文 / 拼音 · ລາວ / ຈີນ / ພິນອິນ" oninput="resetDictionaryBrowse()">
+                    placeholder="老挝语 / 中文 / 拼音 · ຄົ້ນຫາ" oninput="resetDictionaryBrowse()">
                 <button id="searchClear" class="search-clear" type="button" aria-label="清空搜索 · ລຶບຄຳຄົ້ນຫາ" onclick="clearSearch()" hidden>×</button>
             </div>
         </div>
