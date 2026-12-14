@@ -462,7 +462,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.1</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.2</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -711,6 +711,89 @@ function loadBufferedBank(url, context) {
     return request.promise;
 }
 
+// Each tap downloads only that word's part of its recording bank (about 10 KB instead of the
+// whole 0.4–0.6 MB bank). The banks are constant-bitrate MP3: a 45-byte ID3 tag and one
+// 192-byte info frame, then 24 ms frames of a fixed size (Chinese 144 bytes, Lao 120 bytes),
+// so a time maps straight to a byte range. If the server sends the whole file, or the bytes
+// are not the expected frames, the whole bank is used as before.
+const CLIP_HEADER_BYTES = 45 + 192;
+const CLIP_FRAME_SECONDS = 0.024;
+const CLIP_LEAD_SECONDS = 0.1;   // decoded before the word (the gap between words is silent)
+const CLIP_TAIL_SECONDS = 0.1;   // played after the word: a decoded part can run up to 50 ms early
+const CLIP_BUFFER_LIMIT = 40;
+const clipBuffers = new Map();   // "src|start|end" -> { buffer, offset }
+
+function clipKey(clip) { return `${clip.src}|${clip.start}|${clip.end}`; }
+
+function clipFrameBytes(src) { return src.includes('/lao/') ? 120 : 144; }
+
+// True when the bytes start with an MPEG-2 Layer III frame header of the expected size.
+function startsWithClipFrame(bytes, frameBytes) {
+    if (bytes.length < 4 || bytes[0] !== 0xff || (bytes[1] & 0xfe) !== 0xf2) return false;
+    const kbps = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160][bytes[2] >> 4];
+    const rate = [22050, 24000, 16000][(bytes[2] >> 2) & 3];
+    return !!kbps && !!rate && Math.floor(72 * kbps * 1000 / rate) + ((bytes[2] >> 1) & 1) === frameBytes;
+}
+
+// Resolves to { buffer, start, duration } for the clip: from a cached bank, a cached part,
+// or a new download of just this part.
+function loadBufferedClip(clip, context) {
+    const whole = buffer => ({ buffer, start: clip.start, duration: clip.end - clip.start });
+    if (bufferedBanks.has(clip.src)) return loadBufferedBank(clip.src, context).then(whole);
+    const key = clipKey(clip);
+    if (clipBuffers.has(key)) {
+        const part = clipBuffers.get(key);
+        clipBuffers.delete(key);
+        clipBuffers.set(key, part);
+        return Promise.resolve(part);
+    }
+    if (pendingBufferedBanks.has(key)) return pendingBufferedBanks.get(key).promise;
+    if (pendingBufferedBanks.size >= MAX_PENDING_BANKS) {
+        const [oldestKey, oldest] = pendingBufferedBanks.entries().next().value;
+        pendingBufferedBanks.delete(oldestKey);
+        oldest.controller.abort();
+    }
+    const frameBytes = clipFrameBytes(clip.src);
+    const firstFrame = Math.floor(Math.max(0, clip.start - CLIP_LEAD_SECONDS) / CLIP_FRAME_SECONDS);
+    const endFrame = Math.ceil((clip.end + CLIP_TAIL_SECONDS + 0.1) / CLIP_FRAME_SECONDS);
+    const range = `bytes=${CLIP_HEADER_BYTES + firstFrame * frameBytes}-${CLIP_HEADER_BYTES + endFrame * frameBytes - 1}`;
+    const request = { controller: new AbortController() };
+    const { signal } = request.controller;
+    request.promise = (async () => {
+        const fetchedAt = performance.now();
+        const response = await fetch(clip.src, { signal, headers: { Range: range } });
+        if (!response.ok) throw new Error('Audio download failed');
+        const data = await response.arrayBuffer();
+        const decodeAt = performance.now(), bytes = data.byteLength; // decoding may detach data
+        if (response.status !== 206 || !startsWithClipFrame(new Uint8Array(data, 0, 4), frameBytes)) {
+            // Whole file (no range support) or unexpected bytes: use the whole bank.
+            if (response.status === 200) {
+                const buffer = await context.decodeAudioData(data);
+                if (!signal.aborted) {
+                    bufferedBanks.set(clip.src, buffer);
+                    if (bufferedBanks.size > BUFFERED_BANK_LIMIT) bufferedBanks.delete(bufferedBanks.keys().next().value);
+                }
+                return whole(buffer);
+            }
+            pendingBufferedBanks.delete(key);
+            return whole(await loadBufferedBank(clip.src, context));
+        }
+        const buffer = await context.decodeAudioData(data);
+        const start = clip.start - firstFrame * CLIP_FRAME_SECONDS;
+        const part = { buffer, start, duration: Math.min(clip.end - clip.start + CLIP_TAIL_SECONDS, buffer.duration - start),
+            timing: { download: decodeAt - fetchedAt, decode: performance.now() - decodeAt, bytes } };
+        if (!signal.aborted) {
+            clipBuffers.set(key, part);
+            if (clipBuffers.size > CLIP_BUFFER_LIMIT) clipBuffers.delete(clipBuffers.keys().next().value);
+        }
+        return part;
+    })().finally(() => {
+        if (pendingBufferedBanks.get(key) === request) pendingBufferedBanks.delete(key);
+    });
+    pendingBufferedBanks.set(key, request);
+    return request.promise;
+}
+
 function stopBufferedClip() {
     if (!bufferedClip) return;
     const playback = bufferedClip;
@@ -723,7 +806,20 @@ function stopBufferedClip() {
     }
 }
 
+// Opening the page with #timing shows how long each step of a tap took (for checking on a phone).
+function showAudioTiming(tappedAt, resumedAt, part) {
+    if (location.hash !== '#timing') return;
+    const ms = value => Math.round(value);
+    const t = part.timing;
+    const steps = t && !part.timingShown
+        ? `下载 ${ms(t.download)}ms（${Math.round(t.bytes / 1024)}KB）· 解码 ${ms(t.decode)}ms`
+        : '已在手机内存，不用下载';
+    if (t) part.timingShown = true;
+    showSpeechNotice([`准备声音 ${ms(resumedAt - tappedAt)}ms · ${steps} · 共 ${ms(performance.now() - tappedAt)}ms`, '']);
+}
+
 async function playBufferedClip(text, clip, AudioContext, button) {
+    const tappedAt = performance.now();
     const playback = { url: clip.src, button };
     bufferedClip = playback;
     playback.timer = setTimeout(() => {
@@ -746,19 +842,21 @@ async function playBufferedClip(text, clip, AudioContext, button) {
             return;
         }
         context.namouWasRunning = true;
-        if (!bufferedBanks.has(clip.src)) setSpeakLoading(button, true);
-        const buffer = await loadBufferedBank(clip.src, context);
+        const resumedAt = performance.now();
+        if (!bufferedBanks.has(clip.src) && !clipBuffers.has(clipKey(clip))) setSpeakLoading(button, true);
+        const part = await loadBufferedClip(clip, context);
         if (bufferedClip !== playback) return;
         setSpeakLoading(button, false);
         const source = context.createBufferSource();
-        source.buffer = buffer;
+        source.buffer = part.buffer;
         source.connect(context.destination);
         source.onended = () => {
             if (bufferedClip !== playback) return;
             bufferedClip = null;
             setSpeechStatus('朗读结束，可点击再次播放。 ອ່ານຈົບແລ້ວ, ກົດເພື່ອຟັງອີກຄັ້ງ.');
         };
-        source.start(0, clip.start, clip.end - clip.start);
+        source.start(0, part.start, part.duration);
+        showAudioTiming(tappedAt, resumedAt, part);
         playback.source = source;
         clearTimeout(playback.timer);
         setSpeechStatus('正在朗读 ກຳລັງອ່ານ: ' + text);
