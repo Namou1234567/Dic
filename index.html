@@ -244,7 +244,9 @@
         /* Two rows: the three word lists, then shuffled practice and the review list. */
         .cat-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
         .cat-scroll .cat-btn { grid-column: span 2; }
-        .cat-scroll #randomStudy, .cat-scroll .cat-wrong { grid-column: span 3; }
+        /* Direction toggle: shows the current front → back languages; tap to swap. */
+        #studyDirection { color: var(--primary); border-color: #b9dcd5; background: #f1faf8; font-weight: 600; }
+        #studyDirection .zh { letter-spacing: -0.2px; }
         .cat-btn {
             min-width: 0; min-height: 48px; padding: 4px 6px;
             border: 1px solid var(--line); border-radius: 16px; background: var(--card-bg);
@@ -311,10 +313,31 @@
         .long-prompt .word-lao-main { font-size: clamp(1.25rem, 5vw, 1.6rem); }
         .word-lao-sub { margin-bottom: 6px; color: var(--primary); font-size: 1.125rem; font-weight: 700; opacity: 0.88; }
         .word-zh { color: var(--text-main); font-size: clamp(1.35rem, 5.8vw, 1.65rem); font-weight: 700; line-height: 1.3; }
-        rt { font-size: 14px; color: var(--text-sub); }
+        #cardZhPy .front-py { font-size: 14px; }
+        /* Long words on the back: keep the top line clear of the corner speak button. */
+        .long-prompt .card-back, .long-answer .card-back { padding-inline: 56px; }
+        /* Long words or meanings: smaller text on the back so everything fits the card. */
+        .long-prompt:not(.zh-first) #cardLaoBack { font-size: 1rem; line-height: 1.45; }
+        .long-meaning #cardZhPy { font-size: clamp(1.1rem, 4.8vw, 1.3rem); }
+        .long-meaning #cardZhPy .front-py { font-size: 12.5px; }
+        /* If the longest words still do not fit (smallest phones), the back scrolls instead of
+           cutting text off; auto margins keep short content centered. */
+        .card-back { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; }
+        #cardLaoBack { margin-top: auto; }
+        #cardZhPy, #cardLaoAnswer { margin-bottom: auto; }
         .cat-badge { position: absolute; top: 7px; left: 9px; padding: 3px 8px; border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 12px; font-weight: 600; }
         .cat-badge .lo { font-size: 11px; }
         .word-lao-main .zh { display: block; font-size: .6em; color: var(--text-sub); }
+        /* Chinese → Lao: the front shows the Chinese meaning with pinyin, the back shows the Lao word. */
+        .zh-first #cardLaoFront { color: var(--text-main); font-family: inherit; font-size: clamp(1.7rem, 7.4vw, 2.3rem); font-weight: 700; }
+        .zh-first.medium-prompt #cardLaoFront { font-size: clamp(1.45rem, 6.2vw, 1.9rem); }
+        .zh-first.long-prompt #cardLaoFront { font-size: clamp(1.2rem, 5vw, 1.5rem); }
+        /* Pinyin above Chinese as separate lines (not ruby) so long meanings can wrap. */
+        .front-py { display: block; margin-bottom: 2px; color: var(--text-sub); font-size: 15px; font-weight: 500; line-height: 1.35; }
+        .front-zh { display: block; }
+        .zh-first #cardLaoBack { color: var(--text-main); font-family: inherit; }
+        #cardLaoAnswer { margin-top: 0; font-size: clamp(1.6rem, 7vw, 2.2rem); }
+        .long-answer #cardLaoAnswer { font-size: clamp(1.2rem, 5vw, 1.5rem); }
         .hint-text { position: absolute; bottom: 8px; left: 12px; right: 12px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--text-sub); }
         .hint-text .lo { font-size: 11.5px; }
         .card-front .hint-text {
@@ -405,7 +428,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.1.1</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.2</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -446,6 +469,7 @@
             <button class="cat-btn stack" onclick="setCat('生活', this)"><span class="zh">🏠 生活</span><span class="lo" lang="lo">ຊີວິດປະຈຳວັນ</span></button>
             <button class="cat-btn stack" onclick="setCat('工作', this)"><span class="zh">💼 工作</span><span class="lo" lang="lo">ວຽກງານ</span></button>
             <button id="randomStudy" class="cat-btn stack" type="button" aria-pressed="false" onclick="toggleRandomStudy(this)"><span class="zh"><span aria-hidden="true">🎲</span> 随机顺序</span><span class="lo" lang="lo">ສຸ່ມລຳດັບ</span></button>
+            <button id="studyDirection" class="cat-btn stack" type="button" onclick="toggleStudyDirection()"><span class="zh">老挝语 → 中文</span><span class="lo" lang="lo">ລາວ → ຈີນ</span></button>
             <button class="cat-btn cat-wrong stack" onclick="setCat('错题', this)"><span class="zh"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</span><span class="lo" lang="lo">ຄຳທີ່ຈື່ບໍ່ໄດ້</span></button>
         </div>
 
@@ -453,14 +477,15 @@
             <div id="mainCard" class="flashcard" onclick="stopChineseSpeech(); setCardFlipped(this, !this.classList.contains('flipped'), true)">
                 <div class="card-front card-face">
                     <div id="cardLaoFront" class="word-lao-main">ສະບາຍດີ</div>
-                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('lao')" aria-label="朗读老挝语 · ອ່ານພາສາລາວ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg></button>
+                    <button id="cardLaoSpeak" class="speak-btn lao-speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('front')" aria-label="朗读老挝语 · ອ່ານພາສາລາວ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg></button>
                     <div class="hint-text stack"><span class="zh">点击卡片翻看答案</span><span class="lo" lang="lo">ແຕະບັດເພື່ອເບິ່ງຄຳຕອບ</span></div>
                 </div>
                 <div class="card-back card-face" inert>
                     <div id="cardCatTag" class="cat-badge inline"></div>
                     <div id="cardLaoBack" class="word-lao-sub">ສະບາຍດີ</div>
-                    <ruby id="cardZhPy" class="word-zh">你好<rt>nǐ hǎo</rt></ruby>
-                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('zh')" aria-label="朗读中文 · ອ່ານພາສາຈີນ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg></button>
+                    <div id="cardZhPy" class="word-zh"><span class="front-py">nǐ hǎo</span><span class="front-zh">你好</span></div>
+                    <div id="cardLaoAnswer" class="word-lao-main" lang="lo" hidden></div>
+                    <button id="cardSpeak" class="speak-btn" type="button" onclick="event.stopPropagation(); speakCloudCard('back')" aria-label="朗读中文 · ອ່ານພາສາຈີນ"><svg class="speak-icon" aria-hidden="true" focusable="false"><use href="#icon-speaker"/></svg></button>
                     <div class="hint-text stack"><span class="zh">如果没记住，请点击“不认识”</span><span class="lo" lang="lo">ຖ້າຈື່ບໍ່ໄດ້, ກົດ “ບໍ່ຮູ້ຈັກ”</span></div>
                 </div>
             </div>
@@ -573,7 +598,7 @@ window.addEventListener('pageshow', () => { bufferedContextStalled = true; });
 
 const MAX_PENDING_BANKS = 2;
 // Show the spinner only when a recording takes a while, so quick plays do not flash it.
-const SPINNER_DELAY_MS = 300;
+const SPINNER_DELAY_MS = 700;
 const spinnerTimers = new WeakMap();
 
 function setSpeakLoading(button, loading) {
@@ -905,7 +930,7 @@ if (typeof pinyinPro.customPinyin === 'function') pinyinPro.customPinyin(pinyinC
 // ==========================================
 // 3. Saved state
 // ==========================================
-// Only cloudbase_study_positions_v1 and cloudbase_review_ids_v1 are used. Data that older
+// Only cloudbase_study_positions_v1, cloudbase_review_ids_v1 and cloudbase_study_direction_v1 are used. Data that older
 // versions saved in this browser (lao_custom_v12, lao_wrong_v12, lao_*_v11) is left untouched.
 function readStored(key, fallback, missing = fallback) {
     try {
@@ -1306,18 +1331,57 @@ function toggleRandomStudy(button) {
 
 const studyMemoryKey = 'cloudbase_study_positions_v1';
 const reviewKey = 'cloudbase_review_ids_v1';
+const directionKey = 'cloudbase_study_direction_v1';
 const studyPositions = readStored(studyMemoryKey, {});
+// 'lao': Lao on the front, Chinese on the back (the original cards). 'zh': the reverse.
+let studyDirection = 'lao';
+try { if (localStorage.getItem(directionKey) === 'zh') studyDirection = 'zh'; } catch {}
 let reviewIds = readStored(reviewKey, []);
 let studyPosition = 0;
 let studyTotal = 0;
 let studySeed = '';
 let studyRequest;
 
+// Each direction keeps its own ordered progress. Lao → Chinese keeps the original keys
+// ("全部", "生活", ...) so saved progress carries over; Chinese → Lao adds "|zh" keys.
+function positionKey() {
+    return studyDirection === 'zh' ? currentCat + '|zh' : currentCat;
+}
+
 function refreshStudy(resetRandom = false) {
     if (resetRandom) studySeed = randomStudy ? crypto.randomUUID() : '';
-    studyPosition = randomStudy ? (resetRandom ? 0 : studyPosition) : studyPositions[currentCat] || 0;
+    studyPosition = randomStudy ? (resetRandom ? 0 : studyPosition) : studyPositions[positionKey()] || 0;
     loadCloudCard();
 }
+
+const DIRECTION_NAMES = { lao: ['老挝语 → 中文', 'ລາວ → ຈີນ'], zh: ['中文 → 老挝语', 'ຈີນ → ລາວ'] };
+
+function applyStudyDirection() {
+    const zhFirst = studyDirection === 'zh';
+    setBilingual(document.getElementById('studyDirection'), ...DIRECTION_NAMES[studyDirection]);
+    document.getElementById('studyDirection').setAttribute('aria-label',
+        `卡片方向：${DIRECTION_NAMES[studyDirection][0]}，点按切换 · ທິດທາງບັດ: ${DIRECTION_NAMES[studyDirection][1]}`);
+    document.getElementById('mainCard').classList.toggle('zh-first', zhFirst);
+    // The front and back speak buttons read whichever language that side shows.
+    const front = document.getElementById('cardLaoSpeak'), back = document.getElementById('cardSpeak');
+    front.classList.toggle('lao-speak-btn', !zhFirst);
+    back.classList.toggle('lao-speak-btn', zhFirst);
+    const laoLabel = '朗读老挝语 · ອ່ານພາສາລາວ', zhLabel = '朗读中文 · ອ່ານພາສາຈີນ';
+    front.setAttribute('aria-label', zhFirst ? zhLabel : laoLabel);
+    back.setAttribute('aria-label', zhFirst ? laoLabel : zhLabel);
+    document.getElementById('cardLaoFront').lang = zhFirst ? 'zh' : 'lo';
+    document.getElementById('cardLaoBack').lang = zhFirst ? 'zh' : 'lo';
+}
+
+function toggleStudyDirection() {
+    studyDirection = studyDirection === 'zh' ? 'lao' : 'zh';
+    try { localStorage.setItem(directionKey, studyDirection); } catch {}
+    applyStudyDirection();
+    // Shuffled practice keeps its card; ordered study moves to this direction's own progress.
+    if (randomStudy) updateCardUI();
+    else refreshStudy();
+}
+applyStudyDirection();
 
 // Study cards arrive in batches (up to 20 in order, up to 100 for the review list) and are kept
 // for this visit, so flipping to the next card shows it at once instead of waiting for the cloud.
@@ -1436,7 +1500,8 @@ async function loadCloudCard() {
     prefetchCards();
 }
 
-function speakCloudCard(language) {
+function speakCloudCard(side) {
+    const language = (side === 'front') !== (studyDirection === 'zh') ? 'lao' : 'zh';
     const word = currentList[0];
     const reference = language === 'lao' ? word?.laoClip : word?.zhClip;
     if (!reference) return;
@@ -1457,11 +1522,17 @@ function setCardFlipped(card, flipped, animate = false) {
     card.classList.toggle('flipped', flipped);
 }
 
+function pinyinOverChinese(meaning, pinyin) {
+    const py = document.createElement('span'), zh = document.createElement('span');
+    py.className = 'front-py';
+    py.textContent = pinyin;
+    zh.className = 'front-zh';
+    zh.textContent = meaning;
+    return [py, zh];
+}
+
 function renderCardMeaning(meaning, pinyin) {
-    const ruby = document.getElementById('cardZhPy');
-    const rt = document.createElement('rt');
-    rt.textContent = pinyin;
-    ruby.replaceChildren(document.createTextNode(meaning), rt);
+    document.getElementById('cardZhPy').replaceChildren(...pinyinOverChinese(meaning, pinyin));
 }
 
 function updateCardUI() {
@@ -1471,14 +1542,20 @@ function updateCardUI() {
     document.getElementById('cardLaoSpeak').disabled = currentList.length === 0;
     document.getElementById('restartStudy').hidden = currentList.length === 0;
     const card = document.getElementById('mainCard');
-    const promptLength = wordForSpeech?.lao.length || 0;
-    card.classList.toggle('long-prompt', promptLength > 26);
-    card.classList.toggle('medium-prompt', promptLength > 12 && promptLength <= 26);
+    // Chinese characters are wider, so a Chinese prompt shrinks sooner than a Lao one.
+    const zhFirst = studyDirection === 'zh';
+    const promptLength = (zhFirst ? speechText(wordForSpeech) : wordForSpeech?.lao)?.length || 0;
+    const [medium, long] = zhFirst ? [6, 12] : [12, 26];
+    card.classList.toggle('long-prompt', promptLength > long);
+    card.classList.toggle('medium-prompt', promptLength > medium && promptLength <= long);
     setCardFlipped(card, false); // Reset the card face when changing words.
     
     // Handle an empty list.
     if (currentList.length === 0) {
         card.classList.add('long-prompt');
+        card.classList.remove('long-answer', 'long-meaning');
+        document.getElementById('cardZhPy').hidden = false;
+        document.getElementById('cardLaoAnswer').hidden = true;
         const reviewDone = currentCat === '错题';
         setBilingual(document.getElementById('cardLaoFront'), reviewDone ? '太棒了，没有错题！' : '这里还没有词汇',
             reviewDone ? 'ດີຫຼາຍ, ບໍ່ມີຄຳທີ່ຈື່ບໍ່ໄດ້!' : 'ຍັງບໍ່ມີຄຳສັບ');
@@ -1494,12 +1571,22 @@ function updateCardUI() {
     // Render the current card.
     const word = currentList[currentIndex];
     
-    // Front face.
-    document.getElementById('cardLaoFront').textContent = word.lao;
-    
-    // Back face with the headword and translation.
-    document.getElementById('cardLaoBack').textContent = word.lao;
-    renderCardMeaning(speechText(word), word.py.split('；').join(' / '));
+    const pinyin = word.py.split('；').join(' / ');
+    document.getElementById('cardZhPy').hidden = zhFirst;
+    document.getElementById('cardLaoAnswer').hidden = !zhFirst;
+    card.classList.toggle('long-answer', zhFirst && word.lao.length > 18);
+    card.classList.toggle('long-meaning', speechText(word).length > 10);
+    if (zhFirst) {
+        // Front: pinyin above the Chinese meaning. Back: the meaning again, small, above the Lao word.
+        document.getElementById('cardLaoFront').replaceChildren(...pinyinOverChinese(speechText(word), pinyin));
+        document.getElementById('cardLaoBack').textContent = speechText(word);
+        document.getElementById('cardLaoAnswer').textContent = word.lao;
+    } else {
+        // Front: the Lao word. Back: the Lao word, small, above the meaning with pinyin.
+        document.getElementById('cardLaoFront').textContent = word.lao;
+        document.getElementById('cardLaoBack').textContent = word.lao;
+        renderCardMeaning(speechText(word), pinyin);
+    }
     setBilingual(document.getElementById('cardCatTag'), word.cat, CATEGORY_NAMES[word.cat]?.lo || '');
     document.getElementById('cardCatTag').hidden = false;
 
@@ -1512,7 +1599,7 @@ function updateCardUI() {
 
     // Keep randomized practice separate from ordered study progress.
     if (randomStudy) return;
-    studyPositions[currentCat] = studyPosition;
+    studyPositions[positionKey()] = studyPosition;
     localStorage.setItem(studyMemoryKey, JSON.stringify(studyPositions));
 }
 
@@ -1553,7 +1640,8 @@ const CATEGORY_NAMES = {
 };
 
 function restartDialogText() {
-    const { zh, lo } = CATEGORY_NAMES[currentCat];
+    const [dirZh, dirLo] = DIRECTION_NAMES[studyDirection];
+    const zh = `${CATEGORY_NAMES[currentCat].zh} · ${dirZh}`, lo = `${CATEGORY_NAMES[currentCat].lo} · ${dirLo}`;
     if (randomStudy) return [
         `将重新打乱「${zh}」的顺序，从第 1 个词开始。顺序背诵的进度不受影响。`,
         `ຈະສະຫຼັບລຳດັບຄຳຂອງໝວດ “${lo}” ໃໝ່ ແລະ ເລີ່ມທີ່ຄຳທີ 1. ຄວາມຄືບໜ້າຕາມລຳດັບຈະບໍ່ມີການປ່ຽນແປງ.`
