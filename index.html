@@ -118,6 +118,10 @@
         .speak-btn:active, .speak-btn.is-pressed { background: #176858; border-color: #176858; color: #fff; }
         .lao-speak-btn:active, .lao-speak-btn.is-pressed { background: #244c71; border-color: #244c71; color: #fff; }
         .speak-icon { width: 1.15em; height: 1.15em; flex: none; }
+        /* While a recording downloads, the speaker icon turns into a spinning ring. */
+        .speak-btn.is-loading .speak-icon { box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: speakSpin 0.8s linear infinite; }
+        .speak-btn.is-loading .speak-icon use { display: none; }
+        @keyframes speakSpin { to { transform: rotate(360deg); } }
         .speak-btn .stack { text-align: start; line-height: 1.15; }
         .speak-btn .stack > .lo { font-size: 11px; font-weight: 500; line-height: 1.45; }
 
@@ -384,6 +388,7 @@
         }
         @media (prefers-reduced-motion: reduce) {
             .page { animation: none; }
+            .speak-btn.is-loading .speak-icon { animation-duration: 2.4s; }
             .flashcard.animated-flip, .flashcard.animated-flip .card-face, #progressBar { transition: none; }
         }
     </style>
@@ -400,7 +405,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.1</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.1.1</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -566,6 +571,21 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { bufferedContextStalled = true; });
 window.addEventListener('pageshow', () => { bufferedContextStalled = true; });
 
+const MAX_PENDING_BANKS = 2;
+
+function setSpeakLoading(button, loading) {
+    if (!button) return;
+    button.classList.toggle('is-loading', loading);
+    if (loading) button.setAttribute('aria-busy', 'true');
+    else button.removeAttribute('aria-busy');
+}
+
+function takeSpeakButton() {
+    const button = lastSpeakButton;
+    lastSpeakButton = null;
+    return button;
+}
+
 function loadBufferedBank(url, context) {
     if (bufferedBanks.has(url)) {
         const buffer = bufferedBanks.get(url);
@@ -575,6 +595,13 @@ function loadBufferedBank(url, context) {
     }
     if (pendingBufferedBanks.has(url)) return pendingBufferedBanks.get(url).promise;
 
+    // Downloads keep going when another word is tapped, so a second tap on the first word is
+    // instant. Only the oldest is canceled, so slow networks do not split across many files.
+    if (pendingBufferedBanks.size >= MAX_PENDING_BANKS) {
+        const [oldestUrl, oldest] = pendingBufferedBanks.entries().next().value;
+        pendingBufferedBanks.delete(oldestUrl);
+        oldest.controller.abort();
+    }
     const request = { controller: new AbortController() };
     const { signal } = request.controller;
     request.promise = (async () => {
@@ -596,25 +623,20 @@ function loadBufferedBank(url, context) {
     return request.promise;
 }
 
-function stopBufferedClip(nextUrl) {
+function stopBufferedClip() {
     if (!bufferedClip) return;
     const playback = bufferedClip;
     bufferedClip = null;
     clearTimeout(playback.timer);
-    // Reuse the in-flight request for the same bank and cancel only the previous playback.
-    if (playback.url !== nextUrl) {
-        const request = pendingBufferedBanks.get(playback.url);
-        pendingBufferedBanks.delete(playback.url);
-        request?.controller.abort();
-    }
+    setSpeakLoading(playback.button, false);
     if (playback.source) {
         playback.source.onended = null;
         try { playback.source.stop(); } catch {} // Older WebKit throws if already stopped.
     }
 }
 
-async function playBufferedClip(text, clip, AudioContext) {
-    const playback = { url: clip.src };
+async function playBufferedClip(text, clip, AudioContext, button) {
+    const playback = { url: clip.src, button };
     bufferedClip = playback;
     playback.timer = setTimeout(() => {
         if (bufferedClip !== playback) return;
@@ -636,8 +658,10 @@ async function playBufferedClip(text, clip, AudioContext) {
             return;
         }
         context.namouWasRunning = true;
+        if (!bufferedBanks.has(clip.src)) setSpeakLoading(button, true);
         const buffer = await loadBufferedBank(clip.src, context);
         if (bufferedClip !== playback) return;
+        setSpeakLoading(button, false);
         const source = context.createBufferSource();
         source.buffer = buffer;
         source.connect(context.destination);
@@ -669,6 +693,7 @@ async function playBufferedClip(text, clip, AudioContext) {
 function playRecordedSpeech(text, clip) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     const { userAgent, platform, maxTouchPoints, audioSession } = window.navigator;
+    const button = takeSpeakButton();
     const isAppleMobile = /iPad|iPhone|iPod/i.test(userAgent)
         || (platform === 'MacIntel' && maxTouchPoints > 1);
     if (AudioContext && (isAppleMobile || /Android/i.test(userAgent))) {
@@ -676,11 +701,13 @@ function playRecordedSpeech(text, clip) {
         if (isAppleMobile && audioSession) {
             try { audioSession.type = 'playback'; } catch {}
         }
-        playBufferedClip(text, clip, AudioContext);
+        playBufferedClip(text, clip, AudioContext, button);
         return;
     }
     const audio = new window.Audio(clip.src + '#t=' + clip.start + ',' + clip.end);
     activeRecordedAudio = audio;
+    audio.namouButton = button;
+    setSpeakLoading(button, true);
     audio.id = 'recordedSpeechAudio';
     audio.hidden = true;
     document.body.appendChild(audio);
@@ -689,6 +716,7 @@ function playRecordedSpeech(text, clip) {
     const isCurrent = () => activeRecordedAudio === audio;
     const finish = () => {
         if (!isCurrent()) return;
+        setSpeakLoading(button, false);
         audio.pause();
         audio.remove();
         activeRecordedAudio = null;
@@ -705,6 +733,7 @@ function playRecordedSpeech(text, clip) {
     };
     audio.onplaying = () => {
         if (!isCurrent()) return;
+        setSpeakLoading(button, false);
         if (audio.currentTime < clip.start - 0.1 || audio.currentTime >= clip.end) {
             audio.currentTime = clip.start;
         } else {
@@ -757,10 +786,11 @@ function refreshVoices() {
     }
 }
 
-function stopChineseSpeech(nextUrl) {
-    stopBufferedClip(nextUrl);
+function stopChineseSpeech() {
+    stopBufferedClip();
     clearInterval(recordedBoundaryTimer);
     if (activeRecordedAudio) {
+        setSpeakLoading(activeRecordedAudio.namouButton, false);
         activeRecordedAudio.onloadedmetadata = null;
         activeRecordedAudio.onplaying = null;
         activeRecordedAudio.onseeked = null;
@@ -779,9 +809,12 @@ function stopChineseSpeech(nextUrl) {
 
 // Keep the pressed color briefly so feedback is noticeable on mobile.
 const speechButtonTimers = new WeakMap();
+// The speak button that was just tapped, so playback can show its loading state.
+let lastSpeakButton = null;
 document.addEventListener('click', event => {
     const button = event.target.closest('.speak-btn');
     if (!button || button.disabled) return;
+    lastSpeakButton = button;
     clearTimeout(speechButtonTimers.get(button));
     button.classList.add('is-pressed');
     speechButtonTimers.set(button, setTimeout(() => button.classList.remove('is-pressed'), 350));
@@ -1166,7 +1199,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
         row.querySelector('.lao-speak-btn').addEventListener('click', () => {
             if (!word.laoClip) return speakLao(word.lao);
             const clip = { ...word.laoClip, src: new URL(word.laoClip.src, CLOUD_AUDIO_BASE).href };
-            stopChineseSpeech(clip.src);
+            stopChineseSpeech();
             playRecordedSpeech(word.lao, clip);
         });
         const category = row.querySelector('.dict-category');
@@ -1201,7 +1234,7 @@ function renderDictionaryRows(start = 0, cloudResults) {
         button.addEventListener('click', () => {
             if (!word.zhClip) return speakChinese(speechText(word));
             const clip = { ...word.zhClip, src: new URL(word.zhClip.src, CLOUD_AUDIO_BASE).href };
-            stopChineseSpeech(clip.src);
+            stopChineseSpeech();
             playRecordedSpeech(speechText(word), clip);
         });
     });
@@ -1399,7 +1432,7 @@ function speakCloudCard(language) {
     const reference = language === 'lao' ? word?.laoClip : word?.zhClip;
     if (!reference) return;
     const clip = { ...reference, src: new URL(reference.src, CLOUD_AUDIO_BASE).href };
-    stopChineseSpeech(clip.src);
+    stopChineseSpeech();
     playRecordedSpeech(language === 'lao' ? word.lao : speechText(word), clip);
 }
 
