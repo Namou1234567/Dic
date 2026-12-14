@@ -930,7 +930,8 @@ if (typeof pinyinPro.customPinyin === 'function') pinyinPro.customPinyin(pinyinC
 // ==========================================
 // 3. Saved state
 // ==========================================
-// Only cloudbase_study_positions_v1, cloudbase_review_ids_v1 and cloudbase_study_direction_v1 are used. Data that older
+// Only cloudbase_study_positions_v1, cloudbase_review_ids_v1, cloudbase_review_ids_zh_v1 and
+// cloudbase_study_direction_v1 are used. Data that older
 // versions saved in this browser (lao_custom_v12, lao_wrong_v12, lao_*_v11) is left untouched.
 function readStored(key, fallback, missing = fallback) {
     try {
@@ -1330,12 +1331,14 @@ function toggleRandomStudy(button) {
 }
 
 const studyMemoryKey = 'cloudbase_study_positions_v1';
-const reviewKey = 'cloudbase_review_ids_v1';
 const directionKey = 'cloudbase_study_direction_v1';
 const studyPositions = readStored(studyMemoryKey, {});
 // 'lao': Lao on the front, Chinese on the back (the original cards). 'zh': the reverse.
 let studyDirection = 'lao';
 try { if (localStorage.getItem(directionKey) === 'zh') studyDirection = 'zh'; } catch {}
+// Each direction also has its own review list. Lao → Chinese keeps the original list.
+const reviewKeyFor = direction => direction === 'zh' ? 'cloudbase_review_ids_zh_v1' : 'cloudbase_review_ids_v1';
+let reviewKey = reviewKeyFor(studyDirection);
 let reviewIds = readStored(reviewKey, []);
 let studyPosition = 0;
 let studyTotal = 0;
@@ -1376,9 +1379,12 @@ function applyStudyDirection() {
 function toggleStudyDirection() {
     studyDirection = studyDirection === 'zh' ? 'lao' : 'zh';
     try { localStorage.setItem(directionKey, studyDirection); } catch {}
+    reviewKey = reviewKeyFor(studyDirection);
+    reviewIds = readStored(reviewKey, []);
     applyStudyDirection();
-    // Shuffled practice keeps its card; ordered study moves to this direction's own progress.
-    if (randomStudy) updateCardUI();
+    // Shuffled practice keeps its card; ordered study and the review list move to this
+    // direction's own progress and list.
+    if (randomStudy && currentCat !== '错题') updateCardUI();
     else refreshStudy();
 }
 applyStudyDirection();
@@ -1647,8 +1653,8 @@ function restartDialogText() {
         `ຈະສະຫຼັບລຳດັບຄຳຂອງໝວດ “${lo}” ໃໝ່ ແລະ ເລີ່ມທີ່ຄຳທີ 1. ຄວາມຄືບໜ້າຕາມລຳດັບຈະບໍ່ມີການປ່ຽນແປງ.`
     ];
     if (currentCat === '错题') return [
-        '错题本将回到第 1 个词。错题不会被删除，其他分类的进度也不受影响。',
-        'ລາຍການຄຳທີ່ຈື່ບໍ່ໄດ້ ຈະກັບໄປເລີ່ມທີ່ຄຳທີ 1. ຄຳທີ່ຈື່ບໍ່ໄດ້ຈະບໍ່ຖືກລຶບ ແລະ ໝວດອື່ນຈະບໍ່ມີການປ່ຽນແປງ.'
+        `错题本（${dirZh}）将回到第 1 个词。错题不会被删除，其他分类的进度也不受影响。`,
+        `ລາຍການຄຳທີ່ຈື່ບໍ່ໄດ້ (${dirLo}) ຈະກັບໄປເລີ່ມທີ່ຄຳທີ 1. ຄຳທີ່ຈື່ບໍ່ໄດ້ຈະບໍ່ຖືກລຶບ ແລະ ໝວດອື່ນຈະບໍ່ມີການປ່ຽນແປງ.`
     ];
     return [
         `「${zh}」的背诵进度将回到第 1 个词。其他分类的进度和错题本都不受影响。`,
