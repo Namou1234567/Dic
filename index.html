@@ -252,28 +252,32 @@
         .study-home-header h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: 0 0 4px; font-size: 1.875rem; line-height: 1.15; letter-spacing: .04em; }
         .study-home-header h2 [lang="lo"] { font-size: 1.375rem; font-weight: 700; letter-spacing: 0; opacity: .92; }
         .study-home-header .tagline p { font-size: .9375rem; letter-spacing: .02em; }
+        /* Each choice is centered: title, a front → back preview, the hint, then the review count. */
         .direction-choice {
             --accent: var(--primary); --accent-bg: #e6f4f2; --accent-line: #b9dcd5;
-            position: relative; display: grid; gap: 8px; width: 100%; margin-bottom: 10px; padding: 14px 18px;
-            border: 1.5px solid var(--accent-line); border-radius: 22px; background: #fff;
-            box-shadow: 0 6px 18px rgba(25,62,62,.08); color: var(--text-main); text-align: left; cursor: pointer;
+            display: grid; justify-items: center; gap: 10px; width: 100%; margin-bottom: 14px; padding: 18px 16px 16px;
+            border: 1.5px solid var(--accent-line); border-radius: 24px; background: #fff;
+            box-shadow: 0 6px 18px rgba(25,62,62,.08); color: var(--text-main); text-align: center; cursor: pointer;
         }
         .direction-choice.to-lao { --accent: #244c71; --accent-bg: #eaf1f8; --accent-line: #c7d9e8; }
+        @media (max-width: 360px) { .direction-choice { gap: 8px; padding-block: 14px 12px; } .choice-hint, .choice-hint .lo { font-size: 14px; } }
         .direction-choice:active { background: var(--accent-bg); }
-        .choice-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; color: var(--accent); }
-        .choice-name .zh { font-size: 1.45rem; font-weight: 800; line-height: 1.25; }
-        .choice-name .lo { font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
-        /* A tiny front → back preview of the card. */
-        .choice-sample { display: flex; align-items: center; gap: 10px; }
+        .choice-name { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 12px; color: var(--accent); }
+        .choice-name .zh { font-size: 1.4rem; font-weight: 800; line-height: 1.25; }
+        .choice-name .lo { font-size: 1.2rem; font-weight: 700; line-height: 1.5; }
+        /* Preview: the front of the card (tinted) and the answer on its back (dashed). */
+        .choice-sample { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
         .choice-sample .tile {
-            flex: 1 1 0; min-width: 0; max-width: 150px; padding: 3px 14px; border-radius: 12px; background: var(--accent-bg);
-            color: var(--accent); font-size: 1.25rem; font-weight: 700; line-height: 1.5; text-align: center;
+            flex: 0 1 128px; min-width: 0; padding: 4px 10px; border-radius: 14px;
+            border: 1.5px dashed var(--accent-line); background: #fff; color: var(--accent);
+            font-size: 1.25rem; font-weight: 700; line-height: 1.5;
         }
-        .choice-sample .arrow { color: var(--text-sub); font-size: 1.2rem; }
+        .choice-sample .tile:first-child { border: 1.5px solid var(--accent-bg); background: var(--accent-bg); }
+        .choice-sample .arrow { color: var(--accent); opacity: .6; font-size: 1.2rem; }
         .choice-hint { display: grid; color: var(--text-sub); font-size: 15px; line-height: 1.4; }
         .choice-hint .lo { font-size: 15px; }
         .choice-review {
-            justify-self: start; padding: 2px 12px; border-radius: 999px; background: #fff0ef;
+            padding: 2px 12px; border-radius: 999px; background: #fff0ef;
             color: var(--danger); font-size: 14px; font-weight: 600; line-height: 1.5;
         }
         .choice-review .lo { font-size: 14px; }
