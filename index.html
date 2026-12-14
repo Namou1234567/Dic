@@ -1012,6 +1012,9 @@ let currentIndex = 0;
 // ==========================================
 function navTo(pageId, tabElement) {
     stopChineseSpeech();
+    // Leaving the flashcards by a tab: drop their history entry so the back gesture is not
+    // used up on it later (the popstate this causes finds no flashcards shown and does nothing).
+    if (history.state && history.state.studyCards) history.back();
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
     
