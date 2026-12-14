@@ -67,7 +67,7 @@
         button { font-family: inherit; }
         button:focus-visible, input:focus-visible { outline: 3px solid #268491; outline-offset: 2px; }
         .container { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
-        #page-study { max-width: 520px; margin-inline: auto; }
+        #page-study, #page-study-home { max-width: 520px; margin-inline: auto; }
         .page { display: none; animation: fadeIn 0.3s ease; }
         .page.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -244,9 +244,33 @@
         /* Two rows: the three word lists, then shuffled practice and the review list. */
         .cat-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
         .cat-scroll .cat-btn { grid-column: span 2; }
-        /* Direction toggle: shows the current front → back languages; tap to swap. */
-        #studyDirection { color: var(--primary); border-color: #b9dcd5; background: #f1faf8; font-weight: 600; }
-        #studyDirection .zh { letter-spacing: -0.2px; }
+        .cat-scroll #randomStudy, .cat-scroll .cat-wrong { grid-column: span 3; }
+
+        /* ---------- Flashcards: choose a direction first ---------- */
+        .study-home-title { margin: 4px 4px 14px; }
+        .study-home-title h2 { margin: 0; font-size: 1.6rem; color: var(--primary); }
+        .study-home-title p { margin: 2px 0 0; font-size: 14px; color: var(--text-sub); }
+        .direction-choice {
+            display: grid; gap: 4px; width: 100%; margin-bottom: 14px; padding: 18px 20px;
+            border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(155deg, #ffffff, #f0f8f6);
+            box-shadow: 0 6px 18px rgba(25,62,62,.08); color: var(--text-main); text-align: left; cursor: pointer;
+        }
+        .direction-choice:active { background: #e6f4f2; }
+        .direction-choice .choice-name { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
+        .direction-choice .choice-name .lo { font-size: .8em; font-weight: 600; }
+        .direction-choice .choice-sample { margin: 4px 0; font-size: 1.15rem; font-weight: 700; color: #244c71; }
+        .direction-choice .choice-hint { font-size: 14px; color: var(--text-sub); line-height: 1.45; }
+        .direction-choice .choice-review { justify-self: start; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: #fff0ef; color: var(--danger); font-size: 13px; font-weight: 600; }
+        .direction-choice .choice-review[hidden] { display: none; }
+        /* Header of the flashcard screen: back to the choice, and the direction in use. */
+        .study-head { display: flex; align-items: center; gap: 10px; margin: -12px 0 8px; }
+        .study-back {
+            flex: none; min-height: 40px; padding: 2px 12px 2px 8px; border: 1px solid var(--line); border-radius: 12px;
+            background: #fff; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer;
+        }
+        .study-back .lo { font-size: 10.5px; font-weight: 500; }
+        #studyDirectionTitle { flex: 1; min-width: 0; font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+        #studyDirectionTitle .lo { font-size: .8em; font-weight: 600; }
         .cat-btn {
             min-width: 0; min-height: 48px; padding: 4px 6px;
             border: 1px solid var(--line); border-radius: 16px; background: var(--card-bg);
@@ -285,8 +309,8 @@
         /* ---------- Flashcards: the card ---------- */
         .flashcard-wrapper {
             perspective: 1000px; max-width: 430px; margin: 0 auto 8px;
-            height: 250px; height: clamp(176px, calc(100vh - 446px), 360px);
-            height: clamp(176px, calc(100svh - 446px - env(safe-area-inset-bottom)), 360px);
+            height: 250px; height: clamp(176px, calc(100vh - 486px), 360px);
+            height: clamp(176px, calc(100svh - 486px - env(safe-area-inset-bottom)), 360px);
         }
         .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; cursor: pointer; }
         /* A symmetric curve reaches 90° at exactly half the duration (0.3s), when the faces swap
@@ -428,7 +452,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.2</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -452,7 +476,30 @@
         </div>
     </div>
 
+    <div id="page-study-home" class="page">
+        <div class="study-home-title">
+            <h2>背诵 <span lang="lo">ທ່ອງຈຳ</span></h2>
+            <p>选择背诵方式 · <span lang="lo">ເລືອກວິທີທ່ອງ</span></p>
+        </div>
+        <button class="direction-choice" type="button" onclick="enterStudy('lao')">
+            <span class="choice-name inline"><span class="zh">老挝语 → 中文</span><span class="lo" lang="lo">ລາວ → ຈີນ</span></span>
+            <span class="choice-sample"><span lang="lo">ສະບາຍດີ</span> → 你好</span>
+            <span class="choice-hint stack"><span class="zh">看老挝语，想中文意思</span><span class="lo" lang="lo">ເບິ່ງຄຳລາວ ແລ້ວຈື່ຄວາມໝາຍພາສາຈີນ</span></span>
+            <span id="reviewCountLao" class="choice-review inline" hidden></span>
+        </button>
+        <button class="direction-choice" type="button" onclick="enterStudy('zh')">
+            <span class="choice-name inline"><span class="zh">中文 → 老挝语</span><span class="lo" lang="lo">ຈີນ → ລາວ</span></span>
+            <span class="choice-sample">你好 → <span lang="lo">ສະບາຍດີ</span></span>
+            <span class="choice-hint stack"><span class="zh">看中文，想老挝语怎么说</span><span class="lo" lang="lo">ເບິ່ງຄຳຈີນ ແລ້ວຈື່ຄຳລາວ</span></span>
+            <span id="reviewCountZh" class="choice-review inline" hidden></span>
+        </button>
+    </div>
+
     <div id="page-study" class="page">
+        <div class="study-head">
+            <button class="study-back stack" type="button" onclick="leaveStudy()"><span class="zh">‹ 返回</span><span class="lo" lang="lo">ກັບຄືນ</span></button>
+            <span id="studyDirectionTitle" class="inline"><span class="zh">老挝语 → 中文</span><span class="lo" lang="lo">ລາວ → ຈີນ</span></span>
+        </div>
         <div class="study-top-panel">
             <div class="study-progress-label">
                 <span id="progressLabel" class="stack"><span class="zh">当前进度</span><span class="lo" lang="lo">ຄວາມຄືບໜ້າ</span></span>
@@ -469,7 +516,6 @@
             <button class="cat-btn stack" onclick="setCat('生活', this)"><span class="zh">🏠 生活</span><span class="lo" lang="lo">ຊີວິດປະຈຳວັນ</span></button>
             <button class="cat-btn stack" onclick="setCat('工作', this)"><span class="zh">💼 工作</span><span class="lo" lang="lo">ວຽກງານ</span></button>
             <button id="randomStudy" class="cat-btn stack" type="button" aria-pressed="false" onclick="toggleRandomStudy(this)"><span class="zh"><span aria-hidden="true">🎲</span> 随机顺序</span><span class="lo" lang="lo">ສຸ່ມລຳດັບ</span></button>
-            <button id="studyDirection" class="cat-btn stack" type="button" onclick="toggleStudyDirection()"><span class="zh">老挝语 → 中文</span><span class="lo" lang="lo">ລາວ → ຈີນ</span></button>
             <button class="cat-btn cat-wrong stack" onclick="setCat('错题', this)"><span class="zh"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</span><span class="lo" lang="lo">ຄຳທີ່ຈື່ບໍ່ໄດ້</span></button>
         </div>
 
@@ -961,10 +1007,10 @@ function navTo(pageId, tabElement) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
     
-    document.getElementById('page-' + pageId).classList.add('active');
+    document.getElementById(pageId === 'study' ? 'page-study-home' : 'page-' + pageId).classList.add('active');
     if (tabElement) tabElement.classList.add('active');
 
-    if (pageId === 'study') refreshStudy();
+    if (pageId === 'study') showStudyHome();
     if (pageId === 'dict') renderDict();
 }
 
@@ -1331,11 +1377,9 @@ function toggleRandomStudy(button) {
 }
 
 const studyMemoryKey = 'cloudbase_study_positions_v1';
-const directionKey = 'cloudbase_study_direction_v1';
 const studyPositions = readStored(studyMemoryKey, {});
 // 'lao': Lao on the front, Chinese on the back (the original cards). 'zh': the reverse.
 let studyDirection = 'lao';
-try { if (localStorage.getItem(directionKey) === 'zh') studyDirection = 'zh'; } catch {}
 // Each direction also has its own review list. Lao → Chinese keeps the original list.
 const reviewKeyFor = direction => direction === 'zh' ? 'cloudbase_review_ids_zh_v1' : 'cloudbase_review_ids_v1';
 let reviewKey = reviewKeyFor(studyDirection);
@@ -1361,9 +1405,7 @@ const DIRECTION_NAMES = { lao: ['老挝语 → 中文', 'ລາວ → ຈີນ
 
 function applyStudyDirection() {
     const zhFirst = studyDirection === 'zh';
-    setBilingual(document.getElementById('studyDirection'), ...DIRECTION_NAMES[studyDirection]);
-    document.getElementById('studyDirection').setAttribute('aria-label',
-        `卡片方向：${DIRECTION_NAMES[studyDirection][0]}，点按切换 · ທິດທາງບັດ: ${DIRECTION_NAMES[studyDirection][1]}`);
+    setBilingual(document.getElementById('studyDirectionTitle'), ...DIRECTION_NAMES[studyDirection]);
     document.getElementById('mainCard').classList.toggle('zh-first', zhFirst);
     // The front and back speak buttons read whichever language that side shows.
     const front = document.getElementById('cardLaoSpeak'), back = document.getElementById('cardSpeak');
@@ -1376,18 +1418,40 @@ function applyStudyDirection() {
     document.getElementById('cardLaoBack').lang = zhFirst ? 'zh' : 'lo';
 }
 
-function toggleStudyDirection() {
-    studyDirection = studyDirection === 'zh' ? 'lao' : 'zh';
-    try { localStorage.setItem(directionKey, studyDirection); } catch {}
-    reviewKey = reviewKeyFor(studyDirection);
+// The 背诵 tab opens a choice of direction; each direction is its own flashcard screen.
+function showStudyHome() {
+    stopChineseSpeech();
+    for (const [id, key] of [['reviewCountLao', 'lao'], ['reviewCountZh', 'zh']]) {
+        const count = readStored(reviewKeyFor(key), []).length;
+        const badge = document.getElementById(id);
+        badge.hidden = !count;
+        if (count) setBilingual(badge, `🚩 错题本 ${count} 个`, `ຄຳທີ່ຈື່ບໍ່ໄດ້ ${count} ຄຳ`);
+    }
+    document.getElementById('page-study').classList.remove('active');
+    document.getElementById('page-study-home').classList.add('active');
+}
+
+function enterStudy(direction) {
+    studyDirection = direction;
+    reviewKey = reviewKeyFor(direction);
     reviewIds = readStored(reviewKey, []);
     applyStudyDirection();
-    // Shuffled practice keeps its card; ordered study and the review list move to this
-    // direction's own progress and list.
-    if (randomStudy && currentCat !== '错题') updateCardUI();
-    else refreshStudy();
+    document.getElementById('page-study-home').classList.remove('active');
+    document.getElementById('page-study').classList.add('active');
+    window.scrollTo(0, 0);
+    // A history entry lets the phone's back gesture return to the choice instead of leaving.
+    try { history.pushState({ studyCards: true }, ''); } catch {}
+    refreshStudy(randomStudy);
 }
-applyStudyDirection();
+
+function leaveStudy() {
+    if (history.state && history.state.studyCards) history.back(); // popstate shows the choice
+    else showStudyHome();
+}
+
+window.addEventListener('popstate', () => {
+    if (document.getElementById('page-study').classList.contains('active')) showStudyHome();
+});
 
 // Study cards arrive in batches (up to 20 in order, up to 100 for the review list) and are kept
 // for this visit, so flipping to the next card shows it at once instead of waiting for the cloud.
