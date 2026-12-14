@@ -462,7 +462,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.2</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.3</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -793,6 +793,29 @@ function loadBufferedClip(clip, context) {
     pendingBufferedBanks.set(key, request);
     return request.promise;
 }
+
+// The first tap on a phone waited about a second for a new connection to the audio server;
+// later taps took 0.2–0.3 s. Open (or reopen) the connection ahead of time: on load, when the
+// page comes back, and when the screen is touched, at most every 20 s. A preconnect sends no
+// request, so it downloads nothing and costs no CloudBase resource points.
+const AUDIO_PRECONNECT_INTERVAL_MS = 20000;
+let audioPreconnectedAt = 0;
+
+function preconnectAudio() {
+    if (Date.now() - audioPreconnectedAt < AUDIO_PRECONNECT_INTERVAL_MS) return;
+    audioPreconnectedAt = Date.now();
+    document.getElementById('audioPreconnect')?.remove();
+    const link = document.createElement('link');
+    link.id = 'audioPreconnect';
+    link.rel = 'preconnect';
+    link.href = new URL(CLOUD_AUDIO_BASE).origin;
+    link.crossOrigin = 'anonymous'; // same connection pool as the audio fetch()
+    document.head.appendChild(link);
+}
+document.addEventListener('pointerdown', preconnectAudio, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { audioPreconnectedAt = 0; preconnectAudio(); }
+});
 
 function stopBufferedClip() {
     if (!bufferedClip) return;
@@ -1231,6 +1254,7 @@ const HOME_WORDS = [{"lao":"ສະບາຍດີ","zh":"你好","cat":"生活",
 const CLOUDBASE_PUBLIC_KEY = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjgyYWVjM2UxLTExM2UtNGNiYy1iZGI0LWEwYWNhMWRhNDMzZCJ9.eyJpc3MiOiJodHRwczovL25hbW91MTIzNDU2Ny1kOWd1NWp6Z2g2ZTMyODFhNy5hcGkudGNsb3VkYmFzZWdhdGV3YXkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6Im5hbW91MTIzNDU2Ny1kOWd1NWp6Z2g2ZTMyODFhNyIsImV4cCI6NDEwMDczMDQ3NCwiaWF0IjoxNzk3MDQ3Mjc0LCJub25jZSI6IjZ2MWtDeXFmUXZpblJneXliWjRXR3ciLCJhdF9oYXNoIjoiNnYxa0N5cWZRdmluUmd5eWJaNFdHdyIsIm5hbWUiOiJBbm9ueW1vdXMiLCJzY29wZSI6ImFub255bW91cyIsInByb2plY3RfaWQiOiJuYW1vdTEyMzQ1NjctZDlndTVqemdoNmUzMjgxYTciLCJtZXRhIjp7InBsYXRmb3JtIjoiUHVibGlzaGFibGVLZXkifSwicm9sZSI6ImFub24iLCJpc19hbm9ueW1vdXMiOnRydWUsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImFub255bW91cyIsInByb3ZpZGVycyI6WyJhbm9ueW1vdXMiXX0sInVzZXJfbWV0YWRhdGEiOnsibmFtZSI6IkFub255bW91cyJ9LCJ1c2VyX3R5cGUiOiIiLCJjbGllbnRfdHlwZSI6ImNsaWVudF91c2VyIiwiaXNfc3lzdGVtX2FkbWluIjpmYWxzZX0.Nr_QBqNPAXS7oLQnuJpqfWnzlZ7zU7tYDk14CidQuoTIMCGi_vFN9nLIkH6g8ByS_vujwons-7LII07LUt4qcYssqzLciY4jYwIU5VNlmFwtW2qoKgLEbnvXoaEoOmgUU3xXJH5-UCvE35-9ABP1fOv-boefmP5nOKgTSG7vP5wR--zTYAA3BDEYPaTYgekX6zrv4-p3vQzmRqRfrIi51WsZJ9mPsU6xEBArS5OtR_juaIS3gxBYwZ-XDBzf32wFjwlz5AwxAhcD6Dw7XDy1zxyyQry8b7qRSGR7n3BBkgCL1cABrI1326xVXsNxufSFlU-OujXEQoXFJD0TxFAirQ";
 // Recordings live in the public CloudBase storage bucket; clip paths such as audio/mandarin-94.mp3 resolve against it.
 const CLOUD_AUDIO_BASE = 'https://namou1234567-d9gu5jzgh6e3281a7.api.tcloudbasegateway.com/v1/storages/object/public/dic-audio/';
+preconnectAudio();
 const CLOUD_DICTIONARY_URL = 'https://namou1234567-d9gu5jzgh6e3281a7.api.tcloudbasegateway.com/v1/rdb/rest/rpc/search_dictionary';
 const CLOUD_PAGE_ROWS = 1000;
 const SEARCH_DELAY_MS = 300; // Wait until typing pauses before searching.
