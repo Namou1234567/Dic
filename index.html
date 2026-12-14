@@ -760,9 +760,11 @@ function loadBufferedClip(clip, context) {
     const request = { controller: new AbortController() };
     const { signal } = request.controller;
     request.promise = (async () => {
+        const fetchedAt = performance.now();
         const response = await fetch(clip.src, { signal, headers: { Range: range } });
         if (!response.ok) throw new Error('Audio download failed');
         const data = await response.arrayBuffer();
+        const decodeAt = performance.now(), bytes = data.byteLength; // decoding may detach data
         if (response.status !== 206 || !startsWithClipFrame(new Uint8Array(data, 0, 4), frameBytes)) {
             // Whole file (no range support) or unexpected bytes: use the whole bank.
             if (response.status === 200) {
@@ -778,7 +780,8 @@ function loadBufferedClip(clip, context) {
         }
         const buffer = await context.decodeAudioData(data);
         const start = clip.start - firstFrame * CLIP_FRAME_SECONDS;
-        const part = { buffer, start, duration: Math.min(clip.end - clip.start + CLIP_TAIL_SECONDS, buffer.duration - start) };
+        const part = { buffer, start, duration: Math.min(clip.end - clip.start + CLIP_TAIL_SECONDS, buffer.duration - start),
+            timing: { download: decodeAt - fetchedAt, decode: performance.now() - decodeAt, bytes } };
         if (!signal.aborted) {
             clipBuffers.set(key, part);
             if (clipBuffers.size > CLIP_BUFFER_LIMIT) clipBuffers.delete(clipBuffers.keys().next().value);
@@ -803,7 +806,20 @@ function stopBufferedClip() {
     }
 }
 
+// Opening the page with #timing shows how long each step of a tap took (for checking on a phone).
+function showAudioTiming(tappedAt, resumedAt, part) {
+    if (location.hash !== '#timing') return;
+    const ms = value => Math.round(value);
+    const t = part.timing;
+    const steps = t && !part.timingShown
+        ? `下载 ${ms(t.download)}ms（${Math.round(t.bytes / 1024)}KB）· 解码 ${ms(t.decode)}ms`
+        : '已在手机内存，不用下载';
+    if (t) part.timingShown = true;
+    showSpeechNotice([`准备声音 ${ms(resumedAt - tappedAt)}ms · ${steps} · 共 ${ms(performance.now() - tappedAt)}ms`, '']);
+}
+
 async function playBufferedClip(text, clip, AudioContext, button) {
+    const tappedAt = performance.now();
     const playback = { url: clip.src, button };
     bufferedClip = playback;
     playback.timer = setTimeout(() => {
@@ -826,6 +842,7 @@ async function playBufferedClip(text, clip, AudioContext, button) {
             return;
         }
         context.namouWasRunning = true;
+        const resumedAt = performance.now();
         if (!bufferedBanks.has(clip.src) && !clipBuffers.has(clipKey(clip))) setSpeakLoading(button, true);
         const part = await loadBufferedClip(clip, context);
         if (bufferedClip !== playback) return;
@@ -839,6 +856,7 @@ async function playBufferedClip(text, clip, AudioContext, button) {
             setSpeechStatus('朗读结束，可点击再次播放。 ອ່ານຈົບແລ້ວ, ກົດເພື່ອຟັງອີກຄັ້ງ.');
         };
         source.start(0, part.start, part.duration);
+        showAudioTiming(tappedAt, resumedAt, part);
         playback.source = source;
         clearTimeout(playback.timer);
         setSpeechStatus('正在朗读 ກຳລັງອ່ານ: ' + text);
