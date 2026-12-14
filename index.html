@@ -260,13 +260,7 @@
         }
         .direction-choice.to-lao { --accent: #244c71; --accent-bg: #eaf1f8; --accent-line: #c7d9e8; }
         .direction-choice:active { background: var(--accent-bg); }
-        /* Chevron: the whole card is the button. */
-        .direction-choice::after {
-            content: "›"; position: absolute; top: 14px; right: 14px;
-            width: 32px; height: 32px; border-radius: 50%; background: var(--accent-bg); color: var(--accent);
-            font-size: 24px; line-height: 27px; text-align: center; font-weight: 700;
-        }
-        .choice-name { display: grid; gap: 2px; color: var(--accent); }
+        .choice-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; color: var(--accent); }
         .choice-name .zh { font-size: 1.45rem; font-weight: 800; line-height: 1.25; }
         .choice-name .lo { font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
         /* A tiny front → back preview of the card. */
