@@ -462,7 +462,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.1</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -520,11 +520,11 @@
         </div>
 
         <div class="cat-scroll">
-            <button class="cat-btn stack active" onclick="setCat('全部', this)"><span class="zh">📚 全部词汇</span><span class="lo" lang="lo">ທັງໝົດ</span></button>
-            <button class="cat-btn stack" onclick="setCat('生活', this)"><span class="zh">🏠 生活</span><span class="lo" lang="lo">ຊີວິດປະຈຳວັນ</span></button>
-            <button class="cat-btn stack" onclick="setCat('工作', this)"><span class="zh">💼 工作</span><span class="lo" lang="lo">ວຽກງານ</span></button>
+            <button class="cat-btn stack active" data-cat="全部" onclick="setCat('全部', this)"><span class="zh">📚 全部词汇</span><span class="lo" lang="lo">ທັງໝົດ</span></button>
+            <button class="cat-btn stack" data-cat="生活" onclick="setCat('生活', this)"><span class="zh">🏠 生活</span><span class="lo" lang="lo">ຊີວິດປະຈຳວັນ</span></button>
+            <button class="cat-btn stack" data-cat="工作" onclick="setCat('工作', this)"><span class="zh">💼 工作</span><span class="lo" lang="lo">ວຽກງານ</span></button>
             <button id="randomStudy" class="cat-btn stack" type="button" aria-pressed="false" onclick="toggleRandomStudy(this)"><span class="zh"><span aria-hidden="true">🎲</span> 随机顺序</span><span class="lo" lang="lo">ສຸ່ມລຳດັບ</span></button>
-            <button class="cat-btn cat-wrong stack" onclick="setCat('错题', this)"><span class="zh"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</span><span class="lo" lang="lo">ຄຳທີ່ຈື່ບໍ່ໄດ້</span></button>
+            <button class="cat-btn cat-wrong stack" data-cat="错题" onclick="setCat('错题', this)"><span class="zh"><span class="cat-flag" aria-hidden="true">🚩</span> 错题本</span><span class="lo" lang="lo">ຄຳທີ່ຈື່ບໍ່ໄດ້</span></button>
         </div>
 
         <div class="flashcard-wrapper">
@@ -1439,8 +1439,28 @@ function showStudyHome() {
     document.getElementById('page-study-home').classList.add('active');
 }
 
+// Each direction remembers its own category and shuffle (with its place in the shuffle) for
+// this visit, so switching direction does not carry the other one's choice over.
+const directionModes = {};
+let studyEntered = false;
+
+function restoreDirectionMode(direction) {
+    const mode = directionModes[direction] || { cat: '全部', random: false, seed: '', position: 0 };
+    currentCat = mode.cat;
+    randomStudy = mode.random;
+    studySeed = mode.seed;
+    studyPosition = mode.position;
+    document.querySelectorAll('.cat-scroll .cat-btn[data-cat]').forEach(b => b.classList.toggle('active', b.dataset.cat === currentCat));
+    const randomButton = document.getElementById('randomStudy');
+    randomButton.classList.toggle('active', randomStudy);
+    randomButton.setAttribute('aria-pressed', String(randomStudy));
+}
+
 function enterStudy(direction) {
+    if (studyEntered) directionModes[studyDirection] = { cat: currentCat, random: randomStudy, seed: studySeed, position: studyPosition };
+    studyEntered = true;
     studyDirection = direction;
+    restoreDirectionMode(direction);
     reviewKey = reviewKeyFor(direction);
     reviewIds = readStored(reviewKey, []);
     applyStudyDirection();
@@ -1449,7 +1469,7 @@ function enterStudy(direction) {
     window.scrollTo(0, 0);
     // A history entry lets the phone's back gesture return to the choice instead of leaving.
     try { history.pushState({ studyCards: true }, ''); } catch {}
-    refreshStudy(randomStudy);
+    refreshStudy(randomStudy && !studySeed); // a remembered shuffle continues where it was
 }
 
 function leaveStudy() {
