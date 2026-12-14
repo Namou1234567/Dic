@@ -248,13 +248,13 @@
 
         /* ---------- Flashcards: choose a direction first ---------- */
         /* Same banner as the dictionary page. */
-        .study-home-header { padding-block: 14px; }
-        .study-home-header h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: 0 0 6px; font-size: 2.125rem; line-height: 1.15; letter-spacing: .04em; }
+        .study-home-header { margin-bottom: 12px; padding-block: 12px; }
+        .study-home-header h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: 0 0 4px; font-size: 1.875rem; line-height: 1.15; letter-spacing: .04em; }
         .study-home-header h2 [lang="lo"] { font-size: 1.375rem; font-weight: 700; letter-spacing: 0; opacity: .92; }
-        .study-home-header .tagline p[lang="lo"] { font-size: .875rem; }
+        .study-home-header .tagline p { font-size: .9375rem; letter-spacing: .02em; }
         .direction-choice {
             --accent: var(--primary); --accent-bg: #e6f4f2; --accent-line: #b9dcd5;
-            position: relative; display: grid; gap: 10px; width: 100%; margin-bottom: 12px; padding: 16px 20px;
+            position: relative; display: grid; gap: 8px; width: 100%; margin-bottom: 10px; padding: 14px 18px;
             border: 1.5px solid var(--accent-line); border-radius: 22px; background: #fff;
             box-shadow: 0 6px 18px rgba(25,62,62,.08); color: var(--text-main); text-align: left; cursor: pointer;
         }
@@ -262,7 +262,7 @@
         .direction-choice:active { background: var(--accent-bg); }
         /* Chevron: the whole card is the button. */
         .direction-choice::after {
-            content: "›"; position: absolute; top: 18px; right: 16px;
+            content: "›"; position: absolute; top: 14px; right: 14px;
             width: 32px; height: 32px; border-radius: 50%; background: var(--accent-bg); color: var(--accent);
             font-size: 24px; line-height: 27px; text-align: center; font-weight: 700;
         }
@@ -276,8 +276,10 @@
             color: var(--accent); font-size: 1.25rem; font-weight: 700; line-height: 1.5; text-align: center;
         }
         .choice-sample .arrow { color: var(--text-sub); font-size: 1.2rem; }
+        .choice-hint { display: grid; color: var(--text-sub); font-size: 15px; line-height: 1.4; }
+        .choice-hint .lo { font-size: 15px; }
         .choice-review {
-            justify-self: start; padding: 4px 12px; border-radius: 999px; background: #fff0ef;
+            justify-self: start; padding: 2px 12px; border-radius: 999px; background: #fff0ef;
             color: var(--danger); font-size: 14px; font-weight: 600; line-height: 1.5;
         }
         .choice-review .lo { font-size: 14px; }
@@ -500,18 +502,19 @@
         <header class="dict-header study-home-header">
             <h2>背诵 <span lang="lo">ທ່ອງຈຳ</span></h2>
             <div class="tagline">
-                <p>选择背诵方式</p>
-                <p lang="lo">ເລືອກວິທີທ່ອງ</p>
+                <p>选择背诵方式 · <span lang="lo">ເລືອກວິທີທ່ອງ</span></p>
             </div>
         </header>
         <button class="direction-choice" type="button" onclick="enterStudy('lao')">
             <span class="choice-name"><span class="zh">老挝语 → 中文</span><span class="lo" lang="lo">ລາວ → ຈີນ</span></span>
             <span class="choice-sample" aria-hidden="true"><span class="tile" lang="lo">ສະບາຍດີ</span><span class="arrow">→</span><span class="tile">你好</span></span>
+            <span class="choice-hint"><span class="zh">看老挝语，想中文意思</span><span class="lo" lang="lo">ເບິ່ງຄຳລາວ ແລ້ວຈື່ຄວາມໝາຍພາສາຈີນ</span></span>
             <span id="reviewCountLao" class="choice-review inline" hidden></span>
         </button>
         <button class="direction-choice to-lao" type="button" onclick="enterStudy('zh')">
             <span class="choice-name"><span class="zh">中文 → 老挝语</span><span class="lo" lang="lo">ຈີນ → ລາວ</span></span>
             <span class="choice-sample" aria-hidden="true"><span class="tile">你好</span><span class="arrow">→</span><span class="tile" lang="lo">ສະບາຍດີ</span></span>
+            <span class="choice-hint"><span class="zh">看中文，想老挝语怎么说</span><span class="lo" lang="lo">ເບິ່ງຄຳຈີນ ແລ້ວຈື່ຄຳລາວ</span></span>
             <span id="reviewCountZh" class="choice-review inline" hidden></span>
         </button>
     </div>
