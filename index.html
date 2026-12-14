@@ -572,12 +572,21 @@ window.addEventListener('pagehide', () => { bufferedContextStalled = true; });
 window.addEventListener('pageshow', () => { bufferedContextStalled = true; });
 
 const MAX_PENDING_BANKS = 2;
+// Show the spinner only when a recording takes a while, so quick plays do not flash it.
+const SPINNER_DELAY_MS = 300;
+const spinnerTimers = new WeakMap();
 
 function setSpeakLoading(button, loading) {
     if (!button) return;
-    button.classList.toggle('is-loading', loading);
-    if (loading) button.setAttribute('aria-busy', 'true');
-    else button.removeAttribute('aria-busy');
+    clearTimeout(spinnerTimers.get(button));
+    spinnerTimers.delete(button);
+    if (loading) {
+        button.setAttribute('aria-busy', 'true');
+        spinnerTimers.set(button, setTimeout(() => button.classList.add('is-loading'), SPINNER_DELAY_MS));
+    } else {
+        button.removeAttribute('aria-busy');
+        button.classList.remove('is-loading');
+    }
 }
 
 function takeSpeakButton() {
