@@ -462,7 +462,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.3</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.4</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -721,6 +721,9 @@ const CLIP_FRAME_SECONDS = 0.024;
 const CLIP_LEAD_SECONDS = 0.1;   // decoded before the word (the gap between words is silent)
 const CLIP_TAIL_SECONDS = 0.1;   // played after the word: a decoded part can run up to 50 ms early
 const CLIP_BUFFER_LIMIT = 40;
+// The audio server now and then accepts a request and never answers. A word's part is about
+// 10 KB, so give up on it after a few seconds; playBufferedClip then tries once more.
+const CLIP_STALL_MS = 5000;
 const clipBuffers = new Map();   // "src|start|end" -> { buffer, offset }
 
 function clipKey(clip) { return `${clip.src}|${clip.start}|${clip.end}`; }
@@ -759,6 +762,7 @@ function loadBufferedClip(clip, context) {
     const range = `bytes=${CLIP_HEADER_BYTES + firstFrame * frameBytes}-${CLIP_HEADER_BYTES + endFrame * frameBytes - 1}`;
     const request = { controller: new AbortController() };
     const { signal } = request.controller;
+    const stall = setTimeout(() => request.controller.abort(), CLIP_STALL_MS);
     request.promise = (async () => {
         const fetchedAt = performance.now();
         const response = await fetch(clip.src, { signal, headers: { Range: range } });
@@ -788,6 +792,7 @@ function loadBufferedClip(clip, context) {
         }
         return part;
     })().finally(() => {
+        clearTimeout(stall);
         if (pendingBufferedBanks.get(key) === request) pendingBufferedBanks.delete(key);
     });
     pendingBufferedBanks.set(key, request);
@@ -848,6 +853,13 @@ async function playBufferedClip(text, clip, AudioContext, button) {
     playback.timer = setTimeout(() => {
         if (bufferedClip !== playback) return;
         stopBufferedClip();
+        // Drop the unanswered download, so tapping again really downloads again.
+        for (const pendingKey of [clipKey(clip), clip.src]) {
+            const pending = pendingBufferedBanks.get(pendingKey);
+            if (!pending) continue;
+            pendingBufferedBanks.delete(pendingKey);
+            pending.controller.abort();
+        }
         showSpeechNotice(['音频加载超时，请检查网络后重试。', 'ໂຫຼດສຽງນານເກີນໄປ, ກະລຸນາກວດເບິ່ງອິນເຕີເນັດແລ້ວລອງໃໝ່.']);
     }, 15000);
     try {
@@ -867,7 +879,14 @@ async function playBufferedClip(text, clip, AudioContext, button) {
         context.namouWasRunning = true;
         const resumedAt = performance.now();
         if (!bufferedBanks.has(clip.src) && !clipBuffers.has(clipKey(clip))) setSpeakLoading(button, true);
-        const part = await loadBufferedClip(clip, context);
+        let part;
+        try {
+            part = await loadBufferedClip(clip, context);
+        } catch {
+            // A stalled or failed download: try once more before giving up.
+            if (bufferedClip !== playback) return;
+            part = await loadBufferedClip(clip, context);
+        }
         if (bufferedClip !== playback) return;
         setSpeakLoading(button, false);
         const source = context.createBufferSource();
