@@ -1573,6 +1573,7 @@ function positionKey() {
 function refreshStudy(resetRandom = false) {
     if (resetRandom) studySeed = randomStudy ? crypto.randomUUID() : '';
     studyPosition = randomStudy ? (resetRandom ? 0 : studyPosition) : studyPositions[positionKey()] || 0;
+    if (!Number.isInteger(studyPosition) || studyPosition < 0) studyPosition = 0; // unusable saved progress
     loadCloudCard();
 }
 
