@@ -462,7 +462,7 @@
     <p id="speechStatus" class="speech-status" role="status" aria-live="polite"></p>
     <div id="page-dict" class="page active">
         <header class="dict-header">
-            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.4</span></h1>
+            <h1>小词典 <span class="title-lo" lang="lo">ວັດຈະນານຸກົມນ້ອຍ</span> <span class="dict-version">v2.3.5</span></h1>
             <div class="tagline">
                 <p>南欧江水电站学习好帮手</p>
                 <p lang="lo">ຜູ້ຊ່ວຍການຮຽນຂອງເຂື່ອນໄຟຟ້ານ້ຳອູ</p>
@@ -1541,6 +1541,29 @@ let studyTotal = 0;
 let studySeed = '';
 let studyRequest;
 
+// The review list in the order it is studied: as saved, or shuffled by studySeed. The same seed
+// always gives the same order, so a word that leaves the list does not move the others.
+function reviewOrder() {
+    if (!randomStudy) return reviewIds;
+    const rank = id => {
+        let hash = 2166136261;
+        for (const char of studySeed + id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+        hash = Math.imul(hash ^ (hash >>> 16), 2246822507);
+        return (hash ^ (hash >>> 13)) >>> 0;
+    };
+    return reviewIds.map(id => [rank(id), id]).sort((a, b) => a[0] - b[0]).map(pair => pair[1]);
+}
+
+// Words that were deleted from the dictionary have no card: take them off the review list, and
+// keep the place of the word being studied.
+function dropDeletedReviewWords() {
+    const deleted = id => cardCache.get('id|' + id) === null;
+    if (!reviewIds.some(deleted)) return;
+    studyPosition -= reviewOrder().slice(0, studyPosition).filter(deleted).length;
+    reviewIds = reviewIds.filter(id => !deleted(id));
+    localStorage.setItem(reviewKey, JSON.stringify(reviewIds));
+}
+
 // Each direction keeps its own ordered progress. Lao → Chinese keeps the original keys
 // ("全部", "生活", ...) so saved progress carries over; Chinese → Lao adds "|zh" keys.
 function positionKey() {
@@ -1645,7 +1668,7 @@ async function fetchCards(mode, seed, position, signal) {
         for (let i = 0; i < missing.length; i += REVIEW_BATCH) {
             const ids = missing.slice(i, i + REVIEW_BATCH);
             const rows = await cloudCall('dictionary_cards', { study_mode: mode, start_position: 0, card_ids: ids }, signal);
-            ids.forEach(id => cardCache.set('id|' + id, null)); // Deleted words stay "not found".
+            ids.forEach(id => cardCache.set('id|' + id, null)); // null = deleted from the dictionary.
             rows.forEach(row => cardCache.set('id|' + row.id, cloudRowToCard(row)));
         }
         return;
@@ -1664,7 +1687,7 @@ async function fetchCards(mode, seed, position, signal) {
 function cachedCard() {
     if (currentCat === '错题') {
         studyTotal = reviewIds.length;
-        return cardCache.get('id|' + reviewIds[studyPosition]);
+        return cardCache.get('id|' + reviewOrder()[studyPosition]);
     }
     const total = cardTotals.get(`${currentCat}|${studySeed}`);
     if (!total) return undefined;
@@ -1731,6 +1754,10 @@ async function loadCloudCard() {
         }
         if (studyRequest !== request) return;
         card = cachedCard();
+    }
+    if (currentCat === '错题' && reviewIds.some(id => cardCache.get('id|' + id) === null)) {
+        dropDeletedReviewWords();
+        return loadCloudCard();
     }
     currentIndex = 0;
     currentList = card ? [card] : [];
